@@ -81,6 +81,7 @@
 <body>
 
 <div id="login">
+  <button class="big" id="btnInstall2" style="margin-bottom:18px;background:#111827" hidden>📲 অ্যাপটা মোবাইলে ইনস্টল করুন</button>
   <h2 style="text-align:center" id="loginTitle">Trendy Shopping POS</h2>
   <p style="text-align:center;color:#6b7280">দোকানের পিন দিন</p>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -91,6 +92,7 @@
 <div id="app" class="hidden">
   <header>
     <h1 id="title">দোকান</h1>
+    <button id="btnInstall" class="hidden">📲 ইনস্টল</button>
     <button id="btnToday">আজকের হিসাব</button>
     <button id="btnMenu">⋮</button>
   </header>
@@ -424,13 +426,65 @@ $('btnMenu').onclick = function () {
   sheet('<h2>মেনু</h2>' +
     '<button class="big ghost" id="m1" style="margin-bottom:8px">↻ প্রোডাক্ট লিস্ট রিফ্রেশ</button>' +
     '<button class="big ghost" id="m2" style="margin-bottom:8px">📦 স্টক চেক (মালিকের জন্য)</button>' +
+    '<button class="big ghost" id="m5" style="margin-bottom:8px">📲 হোম স্ক্রিনে অ্যাপ যোগ করুন</button>' +
     '<button class="big ghost" id="m3" style="margin-bottom:8px">🚪 লগ আউট</button>' +
     '<button class="big" id="m4">বন্ধ করুন</button>');
   $('m4').onclick = closeSheet;
   $('m1').onclick = function () { loadProducts().then(function () { toast('রিফ্রেশ হয়েছে: ' + bn(Object.keys(PRODUCTS).length) + 'টি প্রোডাক্ট'); closeSheet(); }).catch(function (e) { toast(e.message); }); };
   $('m3').onclick = function () { store('shopPin', null); location.reload(); };
   $('m2').onclick = askAdmin;
+  $('m5').onclick = installApp;
 };
+
+/* ---------- install (হোম স্ক্রিনে অ্যাপ) ---------- */
+var deferredInstall = null;
+function isInstalled() {
+  return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+}
+function showInstallButtons(on) {
+  $('btnInstall').classList.toggle('hidden', !on);
+  $('btnInstall2').hidden = !on;
+}
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault(); deferredInstall = e;
+  if (!isInstalled()) showInstallButtons(true);
+});
+window.addEventListener('appinstalled', function () {
+  deferredInstall = null; showInstallButtons(false); closeSheet();
+  toast('✅ অ্যাপ ইনস্টল হয়েছে। হোম স্ক্রিনে "Trendy POS" আইকন দেখুন।');
+});
+function installApp() {
+  if (isInstalled()) { sheet('<h2>অ্যাপ আগেই ইনস্টল করা আছে ✅</h2><p>আপনি এখন অ্যাপের ভেতরেই আছেন।</p><button class="big" id="i9">ঠিক আছে</button>'); $('i9').onclick = closeSheet; return; }
+  if (deferredInstall) {
+    var ev = deferredInstall; deferredInstall = null;
+    ev.prompt();
+    ev.userChoice.then(function (r) { if (r.outcome !== 'accepted') { deferredInstall = null; } showInstallButtons(false); }).catch(function () {});
+    return;
+  }
+  var ua = navigator.userAgent;
+  var inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|WhatsApp|Line\/|; wv\)/i.test(ua);
+  var samsung = /SamsungBrowser/i.test(ua);
+  var url = location.href.split('#')[0];
+  var h = '<h2>হোম স্ক্রিনে অ্যাপ যোগ করুন</h2>';
+  if (inApp) {
+    h += '<p>আপনি লিংকটা অন্য অ্যাপের (WhatsApp/Messenger ইত্যাদি) ভেতর থেকে খুলেছেন, তাই ইনস্টলের অপশন আসছে না।</p>' +
+      '<p>উপরের ⋮ বা ⋯ মেনু থেকে <b>"Open in Chrome"</b> / <b>"Chrome-এ খুলুন"</b> চাপুন। অথবা Chrome খুলে নিজে লিখুন:<br><b>' + esc(url) + '</b></p>';
+  } else if (samsung) {
+    h += '<ol style="line-height:1.8;padding-left:20px"><li>নিচের <b>≡</b> (তিন দাগ) মেনু চাপুন</li><li><b>"Add page to"</b> / <b>"পৃষ্ঠা যোগ করুন"</b> চাপুন</li><li><b>"Home screen"</b> / <b>"হোম স্ক্রিন"</b> বেছে নিন, তারপর <b>Add</b></li></ol>';
+  } else {
+    h += '<ol style="line-height:1.8;padding-left:20px"><li>Chrome-এর উপরে ডানদিকে <b>⋮</b> (তিন ফোঁটা) চাপুন</li>' +
+      '<li><b>"Add to Home screen"</b> বা <b>"Install app"</b> চাপুন। না দেখলে <b>"Share…"</b> বা <b>"Cast, save and share"</b>-এর ভেতরে দেখুন।</li>' +
+      '<li><b>Install</b> / <b>Add</b> চাপুন</li></ol>' +
+      '<p style="color:#6b7280;font-size:14px">তবুও না এলে পেজটা একবার বন্ধ করে আবার খুলুন, তারপর ১০–২০ সেকেন্ড অপেক্ষা করুন। এই মেনুর উপরের দিকে বা লগইন পাতায় "📲 ইনস্টল" বোতাম চলে আসবে।</p>';
+  }
+  h += '<button class="big" id="i9" style="margin-top:6px">ঠিক আছে</button>';
+  sheet(h); $('i9').onclick = closeSheet;
+}
+$('btnInstall').onclick = installApp;
+$('btnInstall2').onclick = installApp;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
 
 /* ---------- stock check ---------- */
 function askAdmin() {
