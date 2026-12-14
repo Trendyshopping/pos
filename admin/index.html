@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&display=block">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#111827">
+<style id="pageSize">@page { size: 38mm 25mm; margin: 0; }</style>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#111827; --mute:#6b7280; --line:#e5e7eb; --brand:#0f766e; --brand2:#115e59; --red:#b91c1c; --amber:#b45309; --pink:#be185d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: 'Nirmala UI','Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif; background:var(--bg); color:var(--ink); font-size:15px; }
+  header { background:var(--ink); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  nav { display:flex; gap:4px; flex-wrap:wrap; }
+  nav button { background:transparent; color:#cbd5e1; border:0; padding:8px 14px; border-radius:6px; font:inherit; cursor:pointer; }
+  nav button.on, nav button:hover { background:#374151; color:#fff; }
+  main { max-width:1150px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .card h2 { margin:0 0 12px; font-size:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .stat .k { color:var(--mute); font-size:13px; }
+  .stat .v { font-size:24px; font-weight:700; margin-top:4px; }
+  .stat.main { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .stat.main .k { color:#ccfbf1; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:13px; color:var(--mute); font-weight:600; }
+  td.n, th.n { text-align:right; white-space:nowrap; }
+  tr.void td { color:#9ca3af; text-decoration:line-through; }
+  input, select { font:inherit; padding:8px 10px; border:1px solid #d1d5db; border-radius:6px; background:#fff; }
+  label.f { display:block; margin-bottom:12px; }
+  label.f span { display:block; font-size:13px; color:var(--mute); margin-bottom:4px; }
+  label.f input, label.f select { width:100%; }
+  .btn { font:inherit; border:0; border-radius:6px; padding:8px 14px; cursor:pointer; background:var(--brand); color:#fff; }
+  .btn:hover { background:var(--brand2); }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid #d1d5db; }
+  .btn.ghost:hover { background:#f3f4f6; }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:4px 9px; font-size:13px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .mute { color:var(--mute); font-size:13px; }
+  .warn { background:#fef3c7; border:1px solid #fcd34d; color:#78350f; padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+  .bad { color:var(--red); font-weight:600; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; background:#e0f2fe; color:#075985; }
+  .tag.bk { background:#fce7f3; color:var(--pink); }
+  .hidden { display:none !important; }
+  #login { max-width:340px; margin:12vh auto; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 18px; border-radius:8px; opacity:0; transition:.2s; pointer-events:none; z-index:50; }
+  #toast.show { opacity:1; }
+  #modalBg { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:40; }
+  #modal { background:#fff; border-radius:12px; padding:20px; width:min(440px,92vw); max-height:88vh; overflow:auto; }
+  #modal h3 { margin:0 0 14px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:800px){ .two { grid-template-columns:1fr; } }
+  .labels-preview { display:flex; flex-wrap:wrap; gap:8px; }
+  .labels-preview img { outline:1px dashed #9ca3af; background:#fff; image-rendering:pixelated; width:76mm; height:auto; }
+  #printArea img { image-rendering:pixelated; }
+  .hbtns { margin-left:auto; display:flex; gap:6px; }
+  .hbtns button { background:#374151; color:#fff; border:0; padding:8px 12px; border-radius:6px; font:inherit; font-size:14px; cursor:pointer; }
+  .hbtns button:hover { background:#4b5563; }
+  .hbtns #btnDesk { background:var(--brand); }
+  .catlist div { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); gap:10px; }
+  .busy { opacity:.6; pointer-events:none; }
+
+  /* ---- লেবেল ---- */
+  .label { width:38mm; height:25mm; box-sizing:border-box; padding:1.2mm 1.6mm; display:flex; flex-direction:column; overflow:hidden; color:#000; background:#fff; font-family:'Poppins','Nirmala UI',Arial,sans-serif; }
+  .label .sn { font-weight:700; font-size:8pt; line-height:1; text-align:center; letter-spacing:.15pt; white-space:nowrap; overflow:hidden; }
+  .label .pn { font-weight:500; font-size:6.5pt; line-height:1.1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:.7mm; }
+  .label .hr { border-top:.25mm solid #000; margin:.9mm 2mm .8mm; }
+  .label .bot { flex:1; display:flex; align-items:center; gap:1.4mm; min-height:0; }
+  .label .qr { flex:none; width:14mm; height:14mm; }
+  .label .qr svg { width:100%; height:100%; display:block; }
+  .label .rt { flex:1; min-width:0; text-align:center; display:flex; flex-direction:column; justify-content:center; }
+  .label .pl { font-weight:500; font-size:6pt; line-height:1; }
+  .label .pr { font-weight:700; font-size:15pt; line-height:1.05; white-space:nowrap; margin:.3mm 0 .5mm; }
+  .label .pr small { font-size:8pt; font-weight:700; }
+  .label .ty { font-weight:500; font-size:6pt; line-height:1; white-space:nowrap; }
+  #printArea { position:absolute; left:-9999px; top:0; }
+  @media print {
+    body { background:#fff; }
+    body > *:not(#printArea) { display:none !important; }
+    #printArea { display:block; position:static; }
+    #printArea img { display:block; page-break-after:always; break-after:page; }
+    #printArea img:last-child { page-break-after:auto; break-after:auto; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login" class="card">
+  <h2>POS অ্যাডমিন</h2>
+  <label class="f"><span>অ্যাডমিন পিন</span><input id="pin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+  <label class="mute" style="display:block;margin-bottom:12px"><input type="checkbox" id="remember" checked> এই কম্পিউটারে লগইন মনে রাখো</label>
+  <button class="btn" id="loginBtn" style="width:100%">প্রবেশ করুন</button>
+  <p class="mute" id="loginMsg"></p>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1 id="shopTitle">দোকান</h1>
+    <nav id="nav">
+      <button data-tab="dash" class="on">ড্যাশবোর্ড</button>
+      <button data-tab="prod">প্রোডাক্ট ও স্টক</button>
+      <button data-tab="add">নতুন প্রোডাক্ট</button>
+      <button data-tab="labels">লেবেল প্রিন্ট <span id="qCount"></span></button>
+      <button data-tab="checks">স্টক চেক রিপোর্ট</button>
+      <button data-tab="settings">সেটিংস</button>
+    </nav>
+    <div class="hbtns">
+      <button id="btnDesk">🖥️ ডেস্কটপ অ্যাপ</button>
+      <button id="btnLogout">লগ আউট</button>
+    </div>
+  </header>
+  <main>
+    <div id="defaultPinWarn" class="warn hidden">⚠️ আপনি এখনো ডিফল্ট অ্যাডমিন পিন ব্যবহার করছেন। <b>সেটিংস</b> থেকে নতুন পিন দিন, আর কর্মচারীকে কখনো এই পিন বলবেন না।</div>
+
+    <!-- ড্যাশবোর্ড -->
+    <section id="tab-dash">
+      <div class="card row">
+        <button class="btn ghost sm" data-range="0">আজ</button>
+        <button class="btn ghost sm" data-range="1">গতকাল</button>
+        <button class="btn ghost sm" data-range="7">শেষ ৭ দিন</button>
+        <button class="btn ghost sm" data-range="30">শেষ ৩০ দিন</button>
+        <span class="mute" style="margin-left:8px">থেকে</span><input type="date" id="dFrom">
+        <span class="mute">পর্যন্ত</span><input type="date" id="dTo">
+        <button class="btn sm" id="dGo">দেখুন</button>
+        <button class="btn ghost sm" id="dRefresh" title="রিফ্রেশ">⟳</button>
+      </div>
+      <div id="dashBody"><p class="mute">লোড হচ্ছে…</p></div>
+    </section>
+
+    <!-- প্রোডাক্ট -->
+    <section id="tab-prod" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <input id="pSearch" placeholder="নাম / ID / ক্যাটাগরি দিয়ে খুঁজুন" style="flex:1;min-width:200px">
+          <select id="pCat"><option value="">সব ক্যাটাগরি</option></select>
+          <label class="mute"><input type="checkbox" id="pInactive"> লুকানোগুলোও দেখাও</label>
+          <button class="btn ghost sm" id="pRefresh">⟳</button>
+        </div>
+        <div id="pTable"></div>
+      </div>
+    </section>
+
+    <!-- নতুন প্রোডাক্ট -->
+    <section id="tab-add" class="hidden">
+      <div class="two">
+        <div class="card">
+          <h2>নতুন প্রোডাক্ট যোগ করুন</h2>
+          <label class="f"><span>প্রোডাক্টের নাম *</span><input id="aName" maxlength="60" placeholder="যেমন: গোল্ডেন কানের দুল"></label>
+          <div class="f" style="margin-bottom:12px"><span class="mute" style="display:block;font-size:13px;margin-bottom:4px">ক্যাটাগরি</span>
+            <div class="row"><select id="aCat" style="flex:1;min-width:160px"></select>
+              <button class="btn ghost sm" id="catAdd" type="button">+ নতুন ক্যাটাগরি</button>
+              <button class="btn ghost sm" id="catManage" type="button">ক্যাটাগরি মুছুন</button></div></div>
+          <label class="f"><span>বিক্রয় মূল্য (৳) *</span><input id="aPrice" type="number" min="0" step="1"></label>
+          <label class="f"><span>কয় পিস আছে *</span><input id="aQty" type="number" min="0" step="1"></label>
+          <label class="mute" style="display:block;margin-bottom:14px"><input type="checkbox" id="aPrint" checked> যত পিস তত লেবেল প্রিন্ট তালিকায় যোগ করো</label>
+          <button class="btn" id="aSave">সেভ করুন</button>
+          <p class="mute" id="aMsg"></p>
+        </div>
+        <div class="card">
+          <h2>কিভাবে কাজ করে</h2>
+          <ol class="mute" style="line-height:1.8;padding-left:18px">
+            <li>নাম, দাম আর পিস সংখ্যা দিয়ে সেভ করুন। প্রোডাক্টের একটা ID (যেমন P0001) আর QR কোড তৈরি হবে।</li>
+            <li>"লেবেল প্রিন্ট" ট্যাবে গিয়ে প্রিন্ট চাপুন। একই প্রোডাক্টের সব পিসে একই QR থাকবে।</li>
+            <li>পুরনো প্রোডাক্টের নতুন মাল এলে "প্রোডাক্ট ও স্টক" থেকে <b>+ স্টক</b> চাপুন, নতুন প্রোডাক্ট বানাবেন না।</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- লেবেল -->
+    <section id="tab-labels" class="hidden">
+      <div class="card">
+        <h2>লেবেল প্রিন্ট তালিকা</h2>
+        <div id="qTable"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="qPrint">🖨️ প্রিন্ট করুন</button>
+          <button class="btn ghost" id="qClear">তালিকা খালি করুন</button>
+          <span class="mute" id="qInfo"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>প্রিভিউ (প্রথম ১২টা)</h2>
+        <div class="labels-preview" id="qPreview"></div>
+        <p class="mute" style="margin-top:14px">প্রিন্ট ডায়ালগে: Printer → <b>Gprinter GP-3120TUD</b>, Margins → <b>None</b>, Scale → <b>100</b>, "Headers and footers" বন্ধ রাখুন। প্রিন্টার ড্রাইভারে কাগজের সাইজ <b id="sizeHint">38 × 25 mm</b> সেট থাকতে হবে।</p>
+      </div>
+    </section>
+
+    <!-- স্টক চেক -->
+    <section id="tab-checks" class="hidden">
+      <div class="card">
+        <h2>স্টক চেক রিপোর্ট</h2>
+        <p class="mute">দোকানের মোবাইল অ্যাপে "স্টক চেক" অপশনে অ্যাডমিন পিন দিয়ে মাল স্ক্যান করে গুনলে রিপোর্ট এখানে আসবে। "পার্থক্য" মাইনাস মানে মাল কম পাওয়া গেছে।</p>
+        <div id="cBody"></div>
+      </div>
+    </section>
+
+    <!-- সেটিংস -->
+    <section id="tab-settings" class="hidden">
+      <div class="two">
+        <div class="card">
+          <h2>দোকান ও লেবেল</h2>
+          <label class="f"><span>দোকানের নাম (লেবেলে ছাপা হবে)</span><input id="sShop" maxlength="40"></label>
+          <label class="f"><span>কত পিস বা তার কম হলে "কম স্টক" দেখাবে</span><input id="sLow" type="number" min="0"></label>
+          <div class="row">
+            <label class="f" style="flex:1"><span>লেবেল প্রস্থ (mm)</span><input id="sW" type="number" step="0.5"></label>
+            <label class="f" style="flex:1"><span>লেবেল উচ্চতা (mm)</span><input id="sH" type="number" step="0.5"></label>
+            <label class="f" style="flex:1"><span>QR সাইজ (mm)</span><input id="sQ" type="number" step="0.5"></label>
+          </div>
+          <button class="btn" id="sSave">সেভ করুন</button>
+        </div>
+        <div class="card">
+          <h2>পিন পরিবর্তন</h2>
+          <label class="f"><span>নতুন অ্যাডমিন পিন (৬–১০ সংখ্যা, শুধু আপনি জানবেন)</span><input id="sAdmin" type="password" inputmode="numeric"></label>
+          <label class="f"><span>দোকানের পিন (৪–৮ সংখ্যা, কর্মচারীর জন্য)</span><input id="sShopPin" inputmode="numeric"></label>
+          <button class="btn" id="sPinSave">পিন সেভ করুন</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>দোকানের মোবাইল অ্যাপ</h2>
+        <div class="row" style="align-items:flex-start;gap:20px">
+          <div id="shopQr" style="width:160px;height:160px"></div>
+          <div style="flex:1;min-width:240px">
+            <p>দোকানের মোবাইলে Chrome দিয়ে এই লিংকটা খুলুন (বা ক্যামেরা দিয়ে পাশের QR স্ক্যান করুন):</p>
+            <p><input id="shopUrl" readonly style="width:100%" onclick="this.select()"></p>
+            <p class="mute">খোলার পর Chrome-এর ⋮ মেনু → <b>Add to Home screen</b> চাপুন। হোম স্ক্রিনে অ্যাপের মতো আইকন চলে আসবে।</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modalBg" class="hidden"><div id="modal"></div></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+var PIN = '';
+var INFO = null;
+var PRODUCTS = [];
+var QUEUE = [];   // [{id,name,price,copies}]
+var LABEL = { w: 38, h: 25, qr: 19 };
+
+/* ---------- helpers ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function tk(n) { return '৳' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+var API = 'https://script.google.com/macros/s/AKfycbxi-YGRP5-M1S-mGLH7MLEfFWf_2oWM6SmKgWdeTzvPs8ftlkIGpMzlQEdHXqISamSY/exec';
+var DESKTOP_URL = 'https://trendyshopping.github.io/pos/admin/';
+var IN_GAS = !!(window.google && google.script && google.script.run);
+function call(action, payload, pin) {
+  pin = pin || PIN; payload = payload || {};
+  if (IN_GAS) return new Promise(function (resolve, reject) {
+    google.script.run
+      .withSuccessHandler(function (r) { if (r && r.ok) resolve(r.data); else reject(new Error(r ? r.error : 'সার্ভার থেকে উত্তর আসেনি')); })
+      .withFailureHandler(function (e) { reject(new Error((e && e.message) || 'নেটওয়ার্ক সমস্যা')); })
+      .api(action, pin, payload);
+  });
+  return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: action, pin: pin, payload: payload }) })
+    .then(function (r) { return r.json(); }, function () { throw new Error('ইন্টারনেট সমস্যা, আবার চেষ্টা করুন'); })
+    .catch(function (e) { throw new Error(e && /ইন্টারনেট/.test(e.message) ? e.message : 'সার্ভার থেকে ঠিক উত্তর আসেনি'); })
+    .then(function (r) { if (r && r.ok) return r.data; throw new Error(r ? r.error : 'সার্ভার থেকে উত্তর আসেনি'); });
+}
+function fail(e) { toast('❌ ' + (e.message || e)); }
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+
+/* ---------- modal ---------- */
+function modal(title, fields, okText, onOk) {
+  var h = '<h3>' + esc(title) + '</h3>';
+  fields.forEach(function (f, i) {
+    if (f.html) { h += f.html; return; }
+    if (f.options) {
+      h += '<label class="f"><span>' + esc(f.label) + '</span><select id="mf' + i + '">' + f.options.map(function (o) {
+        return '<option value="' + esc(o) + '"' + (o === f.value ? ' selected' : '') + '>' + esc(o || '— কোনোটা না —') + '</option>'; }).join('') + '</select></label>';
+      return;
+    }
+    h += '<label class="f"><span>' + esc(f.label) + '</span><input id="mf' + i + '" type="' + (f.type || 'text') + '" value="' + esc(f.value === undefined ? '' : f.value) + '"' + (f.attrs || '') + '></label>';
+  });
+  h += '<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost" id="mCancel">বাতিল</button>' +
+       (okText ? '<button class="btn" id="mOk">' + esc(okText) + '</button>' : '') + '</div>';
+  $('modal').innerHTML = h;
+  $('modalBg').classList.remove('hidden');
+  $('mCancel').onclick = closeModal;
+  if (okText) $('mOk').onclick = function () {
+    var vals = fields.map(function (f, i) { var el = $('mf' + i); return el ? el.value : null; });
+    var btn = $('mOk'); btn.classList.add('busy');
+    Promise.resolve(onOk(vals)).then(function (keep) { if (!keep) closeModal(); })
+      .catch(fail).then(function () { if ($('mOk')) $('mOk').classList.remove('busy'); });
+  };
+  var first = $('mf0'); if (first) setTimeout(function () { first.focus(); first.select && first.select(); }, 30);
+}
+function closeModal() { $('modalBg').classList.add('hidden'); }
+
+/* ---------- login ---------- */
+function login(savedPin) {
+  PIN = savedPin || $('pin').value.trim();
+  $('loginMsg').textContent = 'যাচাই হচ্ছে…';
+  call('login').then(function (info) {
+    if (info.role !== 'admin') { PIN = ''; throw new Error('এটা দোকানের পিন। অ্যাডমিন পিন দিন।'); }
+    if (savedPin || $('remember').checked) store('adminPin', PIN); else store('adminPin', null);
+    INFO = info;
+    LABEL = info.label;
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    $('shopTitle').textContent = info.shopName + ' — POS';
+    $('defaultPinWarn').classList.toggle('hidden', !info.defaultPin);
+    applyLabelSize();
+    try { QUEUE = JSON.parse(store('labelQueue') || '[]'); } catch (e) { QUEUE = []; }
+    renderQueue();
+    setRange(0);
+    loadProducts();
+    loadCategories();
+  }).catch(function (e) {
+    if (savedPin && /পিন/.test(e.message)) store('adminPin', null);
+    $('login').classList.remove('hidden'); $('app').classList.add('hidden');
+    $('loginMsg').textContent = '❌ ' + e.message;
+  });
+}
+$('loginBtn').onclick = function () { login(); };
+$('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+$('btnLogout').onclick = function () {
+  modal('লগ আউট করবেন?', [{ html: '<p class="mute">এই কম্পিউটারে মনে রাখা পিন মুছে যাবে। আবার ঢুকতে অ্যাডমিন পিন লাগবে।</p>' }], 'হ্যাঁ, লগ আউট', function () {
+    store('adminPin', null); PIN = ''; location.reload();
+  });
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('#nav button').forEach(function (b) {
+  b.onclick = function () { showTab(b.dataset.tab); };
+});
+function showTab(name) {
+  document.querySelectorAll('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+  document.querySelectorAll('main > section').forEach(function (s) { s.classList.toggle('hidden', s.id !== 'tab-' + name); });
+  if (name === 'checks') loadChecks();
+  if (name === 'settings') loadSettings();
+  if (name === 'labels') renderQueue();
+  if (name === 'prod') renderProducts();
+}
+
+/* ---------- dashboard ---------- */
+function setRange(days) {
+  var to = new Date(), from = new Date();
+  if (days === 1) { from.setDate(from.getDate() - 1); to = new Date(from); }
+  else if (days > 1) from.setDate(from.getDate() - (days - 1));
+  $('dFrom').value = ymd(from); $('dTo').value = ymd(to);
+  loadDash();
+}
+document.querySelectorAll('[data-range]').forEach(function (b) { b.onclick = function () { setRange(Number(b.dataset.range)); }; });
+$('dGo').onclick = loadDash; $('dRefresh').onclick = loadDash;
+
+function loadDash() {
+  $('dashBody').classList.add('busy');
+  call('dashboard', { from: $('dFrom').value, to: $('dTo').value }).then(renderDash).catch(fail)
+    .then(function () { $('dashBody').classList.remove('busy'); });
+}
+function renderDash(d) {
+  var s = d.summary;
+  var single = d.from === d.to;
+  var h = '<div class="grid">' +
+    '<div class="stat main"><div class="k">মোট বিক্রি</div><div class="v">' + tk(s.total) + '</div></div>' +
+    '<div class="stat"><div class="k">💵 ক্যাশ (কর্মচারীর হাতে থাকার কথা)</div><div class="v">' + tk(s.cash) + '</div></div>' +
+    '<div class="stat"><div class="k">📱 বিকাশ</div><div class="v">' + tk(s.bkash) + '</div></div>' +
+    '<div class="stat"><div class="k">বিক্রি হওয়া পিস</div><div class="v">' + s.qty + '</div></div>' +
+    '<div class="stat"><div class="k">কয়টা বিল</div><div class="v">' + s.count + (s.voided ? ' <span class="mute">(+' + s.voided + ' বাতিল)</span>' : '') + '</div></div>' +
+    '</div>';
+
+  h += '<div class="two"><div class="card"><h2>কোন প্রোডাক্ট কয়টা বিক্রি হলো</h2>';
+  if (!d.products.length) h += '<p class="mute">এই সময়ে কোনো বিক্রি নেই।</p>';
+  else {
+    h += '<table><tr><th>প্রোডাক্ট</th><th class="n">পিস</th><th class="n">টাকা</th><th class="n">এখন স্টকে</th></tr>';
+    d.products.forEach(function (p) {
+      var cur = PRODUCTS.filter(function (x) { return x.id === p.id; })[0];
+      h += '<tr><td>' + esc(p.name) + ' <span class="mute">' + esc(p.id) + '</span></td><td class="n">' + p.qty + '</td><td class="n">' + tk(p.amount) + '</td><td class="n">' + (cur ? cur.stock : '—') + '</td></tr>';
+    });
+    h += '</table>';
+  }
+  h += '</div><div class="card"><h2>কম স্টক</h2>';
+  if (!d.lowStock.length) h += '<p class="mute">সব প্রোডাক্টে যথেষ্ট স্টক আছে।</p>';
+  else {
+    h += '<table><tr><th>প্রোডাক্ট</th><th class="n">স্টক</th></tr>';
+    d.lowStock.forEach(function (p) {
+      h += '<tr><td>' + esc(p.name) + ' <span class="mute">' + esc(p.id) + '</span></td><td class="n ' + (p.stock < 0 ? 'bad' : '') + '">' + p.stock + '</td></tr>';
+    });
+    h += '</table><p class="mute">স্টক মাইনাস দেখালে বুঝবেন, যত মাল এন্ট্রি করেছিলেন তার চেয়ে বেশি বিক্রি দেখানো হয়েছে। এন্ট্রি আবার চেক করুন।</p>';
+  }
+  h += '<p class="mute" style="margin-top:10px">দোকানে মোট মাল: ' + d.stockPieces + ' পিস, বিক্রয়মূল্যে ' + tk(d.stockValue) + '</p></div></div>';
+
+  if (!single && d.days.length) {
+    h += '<div class="card"><h2>দিন অনুযায়ী</h2><table><tr><th>তারিখ</th><th class="n">বিল</th><th class="n">ক্যাশ</th><th class="n">বিকাশ</th><th class="n">মোট</th></tr>';
+    d.days.forEach(function (x) { h += '<tr><td>' + x.date + '</td><td class="n">' + x.count + '</td><td class="n">' + tk(x.cash) + '</td><td class="n">' + tk(x.bkash) + '</td><td class="n"><b>' + tk(x.total) + '</b></td></tr>'; });
+    h += '</table></div>';
+  }
+
+  h += '<div class="card"><h2>সব বিল</h2>';
+  if (!d.sales.length) h += '<p class="mute">কোনো বিল নেই।</p>';
+  else {
+    h += '<table><tr><th>নং</th><th>সময়</th><th>পণ্য</th><th>পেমেন্ট</th><th class="n">টাকা</th><th></th></tr>';
+    d.sales.forEach(function (x) {
+      h += '<tr class="' + (x.voided ? 'void' : '') + '"><td>' + esc(x.id) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.desc) + '</td><td><span class="tag ' + (x.payment === 'বিকাশ' ? 'bk' : '') + '">' + esc(x.payment) + '</span></td><td class="n">' + tk(x.total) + '</td><td class="n">' +
+        (x.voided ? '<span class="mute">বাতিল</span>' : '<button class="btn ghost sm" data-void="' + esc(x.id) + '">বাতিল</button>') + '</td></tr>';
+    });
+    h += '</table>';
+  }
+  h += '</div>';
+  $('dashBody').innerHTML = h;
+  document.querySelectorAll('[data-void]').forEach(function (b) {
+    b.onclick = function () {
+      var id = b.dataset.void;
+      modal('বিল ' + id + ' বাতিল করবেন?', [{ html: '<p class="mute">বাতিল করলে এই বিলের পণ্যগুলো আবার স্টকে যোগ হবে। ভুল স্ক্যান বা কাস্টমার মাল ফেরত দিলে এটা করুন।</p>' }, { label: 'কারণ (ঐচ্ছিক)' }], 'হ্যাঁ, বাতিল করুন', function (v) {
+        return call('voidSale', { saleId: id, reason: v[1] }).then(function () { toast('বিল বাতিল হয়েছে'); loadDash(); loadProducts(); });
+      });
+    };
+  });
+}
+
+/* ---------- products ---------- */
+function loadProducts() {
+  return call('allProducts').then(function (list) {
+    PRODUCTS = list;
+    var cats = {};
+    list.forEach(function (p) { if (p.cat) cats[p.cat] = 1; });
+    var sel = $('pCat'), cur = sel.value;
+    sel.innerHTML = '<option value="">সব ক্যাটাগরি</option>' + Object.keys(cats).sort().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+    sel.value = cur;
+    renderProducts();
+  }).catch(fail);
+}
+/* ---------- categories ---------- */
+var CATS = [];
+function loadCategories() {
+  return call('categories').then(function (list) { CATS = list; renderCatSelect(); }).catch(fail);
+}
+function renderCatSelect(selected) {
+  var sel = $('aCat'), cur = selected !== undefined ? selected : sel.value;
+  sel.innerHTML = '<option value="">— ক্যাটাগরি বেছে নিন —</option>' + CATS.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+  if (CATS.indexOf(cur) >= 0) sel.value = cur;
+}
+$('catAdd').onclick = function () {
+  modal('নতুন ক্যাটাগরি যোগ করুন', [{ label: 'ক্যাটাগরির নাম', attrs: ' maxlength="30" placeholder="যেমন: কসমেটিকস"' }], 'যোগ করুন', function (v) {
+    var name = String(v[0] || '').trim();
+    if (!name) throw new Error('ক্যাটাগরির নাম লিখুন');
+    return call('addCategory', { name: name }).then(function (list) { CATS = list; renderCatSelect(name); toast('✅ "' + name + '" ক্যাটাগরি যোগ হয়েছে'); });
+  });
+};
+$('catManage').onclick = showCatManager;
+function showCatManager() {
+  var h = CATS.length ? '<div class="catlist">' + CATS.map(function (c, i) {
+    var used = PRODUCTS.filter(function (p) { return p.cat === c; }).length;
+    return '<div><span>' + esc(c) + (used ? ' <span class="mute">(' + used + 'টি প্রোডাক্ট)</span>' : '') + '</span><button class="btn red sm" data-catdel="' + i + '">🗑 মুছুন</button></div>';
+  }).join('') + '</div>' : '<p class="mute">কোনো ক্যাটাগরি নেই।</p>';
+  modal('ক্যাটাগরি মুছুন', [{ html: h }], null);
+  document.querySelectorAll('[data-catdel]').forEach(function (b) {
+    b.onclick = function () { confirmDeleteCat(CATS[Number(b.dataset.catdel)]); };
+  });
+}
+function confirmDeleteCat(name) {
+  var used = PRODUCTS.filter(function (p) { return p.cat === name; }).length;
+  modal('আপনি কি নিশ্চিত?', [{ html: '<p>আপনি কি সত্যিই <b>"' + esc(name) + '"</b> ক্যাটাগরিটা মুছে ফেলতে চান?</p>' +
+    (used ? '<p class="mute">এই ক্যাটাগরিতে ' + used + 'টি প্রোডাক্ট আছে। প্রোডাক্টগুলো মুছবে না, শুধু নতুন প্রোডাক্টে এই ক্যাটাগরি আর বাছাই করা যাবে না।</p>' : '') }],
+    'হ্যাঁ, মুছে ফেলুন', function () {
+      return call('deleteCategory', { name: name }).then(function (list) {
+        CATS = list; renderCatSelect(); toast('🗑 "' + name + '" ক্যাটাগরি মুছে ফেলা হয়েছে');
+        setTimeout(showCatManager, 50); return true;
+      });
+    });
+}
+
+$('pSearch').oninput = renderProducts; $('pCat').onchange = renderProducts; $('pInactive').onchange = renderProducts;
+$('pRefresh').onclick = loadProducts;
+
+function renderProducts() {
+  var q = $('pSearch').value.trim().toLowerCase(), cat = $('pCat').value, showIn = $('pInactive').checked;
+  var list = PRODUCTS.filter(function (p) {
+    if (!showIn && !p.active) return false;
+    if (cat && p.cat !== cat) return false;
+    if (q && (p.name + ' ' + p.id + ' ' + p.cat).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  if (!PRODUCTS.length) { $('pTable').innerHTML = '<p class="mute">এখনো কোনো প্রোডাক্ট নেই। "নতুন প্রোডাক্ট" ট্যাব থেকে যোগ করুন।</p>'; return; }
+  var low = INFO ? INFO.lowStock : 2;
+  var h = '<table><tr><th>ID</th><th>নাম</th><th>ক্যাটাগরি</th><th class="n">দাম</th><th class="n">স্টক</th><th></th></tr>';
+  list.forEach(function (p) {
+    h += '<tr style="' + (p.active ? '' : 'opacity:.5') + '"><td>' + esc(p.id) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.cat) + '</td><td class="n">' + tk(p.price) + '</td>' +
+      '<td class="n ' + (p.stock <= low ? 'bad' : '') + '">' + p.stock + '</td><td class="n"><div class="row" style="justify-content:flex-end;gap:4px">' +
+      '<button class="btn sm" data-act="stock" data-id="' + esc(p.id) + '">+ স্টক</button>' +
+      '<button class="btn ghost sm" data-act="label" data-id="' + esc(p.id) + '">লেবেল</button>' +
+      '<button class="btn ghost sm" data-act="edit" data-id="' + esc(p.id) + '">এডিট</button>' +
+      '<button class="btn ghost sm" data-act="hist" data-id="' + esc(p.id) + '">হিসাব</button>' +
+      '<button class="btn ghost sm" data-act="toggle" data-id="' + esc(p.id) + '">' + (p.active ? 'লুকান' : 'দেখান') + '</button>' +
+      '</div></td></tr>';
+  });
+  h += '</table><p class="mute" style="margin-top:8px">' + list.length + 'টি প্রোডাক্ট</p>';
+  $('pTable').innerHTML = h;
+  document.querySelectorAll('#pTable [data-act]').forEach(function (b) { b.onclick = function () { productAction(b.dataset.act, b.dataset.id); }; });
+}
+
+function productAction(act, id) {
+  var p = PRODUCTS.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  if (act === 'stock') {
+    modal(p.name + ' — স্টক যোগ', [
+      { html: '<p class="mute">বর্তমান স্টক: <b>' + p.stock + '</b> পিস। নতুন মাল এলে যত পিস এসেছে তা লিখুন। ভুল ঠিক করতে মাইনাস (যেমন -2) লিখতে পারেন।</p>' },
+      { label: 'কয় পিস', type: 'number', attrs: ' step="1"' },
+      { label: 'কারণ (ঐচ্ছিক)', value: 'নতুন মাল যোগ' },
+      { html: '<label class="mute" style="display:block;margin-bottom:10px"><input type="checkbox" id="mfLab" checked> এই কয়টা লেবেল প্রিন্ট তালিকায় যোগ করো</label>' }
+    ], 'সেভ করুন', function (v) {
+      var qty = Number(v[1]);
+      var addLab = $('mfLab').checked;
+      return call('addStock', { id: id, qty: qty, reason: v[2] }).then(function (r) {
+        p.stock = r.stock; renderProducts(); toast('স্টক এখন ' + r.stock + ' পিস');
+        if (addLab && qty > 0) addToQueue(p, qty);
+      });
+    });
+  } else if (act === 'label') {
+    modal(p.name + ' — লেবেল', [{ label: 'কয়টা লেবেল প্রিন্ট করবেন', type: 'number', value: Math.max(1, p.stock), attrs: ' min="1" step="1"' }], 'তালিকায় যোগ করুন', function (v) {
+      var n = Math.floor(Number(v[0]));
+      if (!(n > 0)) throw new Error('সংখ্যা দিন');
+      addToQueue(p, n);
+    });
+  } else if (act === 'edit') {
+    modal(p.id + ' — এডিট', [
+      { label: 'নাম', value: p.name }, { label: 'ক্যাটাগরি', value: p.cat, options: [''].concat(CATS.indexOf(p.cat) < 0 && p.cat ? [p.cat] : [], CATS) },
+      { label: 'দাম (৳)', type: 'number', value: p.price },
+      { html: '<p class="mute">দাম বদলালে আগের লেবেলে পুরনো দাম লেখা থাকবে, কিন্তু স্ক্যান করলে নতুন দামই ধরা হবে। দরকার হলে নতুন লেবেল প্রিন্ট করুন।</p>' }
+    ], 'সেভ করুন', function (v) {
+      return call('updateProduct', { id: id, name: v[0], cat: v[1], price: v[2] }).then(function (r) {
+        Object.assign(p, r); renderProducts(); toast('সেভ হয়েছে');
+      });
+    });
+  } else if (act === 'hist') {
+    call('productHistory', { id: id }).then(function (list) {
+      var h = '<table><tr><th>সময়</th><th>কারণ</th><th class="n">পরিবর্তন</th><th class="n">পরে</th></tr>';
+      list.forEach(function (x) { h += '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.reason) + '</td><td class="n">' + (x.change > 0 ? '+' : '') + x.change + '</td><td class="n">' + x.after + '</td></tr>'; });
+      h += '</table>';
+      modal(p.name + ' — স্টকের হিসাব', [{ html: list.length ? h : '<p class="mute">কোনো রেকর্ড নেই</p>' }], null);
+    }).catch(fail);
+  } else if (act === 'toggle') {
+    call('setActive', { id: id, active: !p.active }).then(function (r) { p.active = r.active; renderProducts(); }).catch(fail);
+  }
+}
+
+/* ---------- add product ---------- */
+$('aSave').onclick = function () {
+  var btn = $('aSave'); btn.classList.add('busy'); $('aMsg').textContent = '';
+  var data = { name: $('aName').value, cat: $('aCat').value, price: $('aPrice').value, qty: $('aQty').value || 0 };
+  if (!data.name.trim()) { $('aMsg').textContent = 'নাম দিন'; btn.classList.remove('busy'); return; }
+  if (data.price === '') { $('aMsg').textContent = 'দাম দিন'; btn.classList.remove('busy'); return; }
+  call('addProduct', data).then(function (p) {
+    PRODUCTS.push(p);
+    $('aMsg').innerHTML = '✅ সেভ হয়েছে: <b>' + esc(p.id) + '</b> — ' + esc(p.name);
+    if ($('aPrint').checked && p.stock > 0) addToQueue(p, p.stock);
+    $('aName').value = ''; $('aPrice').value = ''; $('aQty').value = '';
+    $('aName').focus();
+    loadProducts();
+  }).catch(function (e) { $('aMsg').textContent = '❌ ' + e.message; })
+    .then(function () { btn.classList.remove('busy'); });
+};
+
+/* ---------- labels ---------- */
+// লেবেল প্রিন্টারের রেজোলিউশনে (203 dpi = 8 ডট/মিমি) সাদা-কালো ছবি বানিয়ে প্রিন্ট করা হয়,
+// তাই লেখা ঝাপসা/ছিটছিটে হয় না।
+var DPMM = 8;
+var LFONT = "'Poppins','Nirmala UI','Segoe UI',Arial,sans-serif";
+function applyLabelSize() {
+  $('pageSize').textContent = '@page { size: ' + LABEL.w + 'mm ' + LABEL.h + 'mm; margin: 0; } ' +
+    '#printArea img { width:' + LABEL.w + 'mm; height:' + LABEL.h + 'mm; }';
+  $('sizeHint').textContent = LABEL.w + ' × ' + LABEL.h + ' mm';
+}
+function qrSvg(text) {
+  var qr = qrcode(0, 'M'); qr.addData(String(text)); qr.make();
+  var n = qr.getModuleCount(), m = 2, size = n + m * 2, d = '';
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+function fontsReady() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.all(['800 40px Poppins', '700 22px Poppins', '600 18px Poppins'].map(function (f) { return document.fonts.load(f); }))
+    .catch(function () {}).then(function () { return document.fonts.ready; });
+}
+function drawHeart(x, cx, cy, s) {
+  x.beginPath();
+  x.moveTo(cx, cy + s * 0.35);
+  x.bezierCurveTo(cx - s * 0.1, cy + s * 0.25, cx - s * 0.5, cy + s * 0.05, cx - s * 0.5, cy - s * 0.2);
+  x.bezierCurveTo(cx - s * 0.5, cy - s * 0.45, cx - s * 0.15, cy - s * 0.5, cx, cy - s * 0.25);
+  x.bezierCurveTo(cx + s * 0.15, cy - s * 0.5, cx + s * 0.5, cy - s * 0.45, cx + s * 0.5, cy - s * 0.2);
+  x.bezierCurveTo(cx + s * 0.5, cy + s * 0.05, cx + s * 0.1, cy + s * 0.25, cx, cy + s * 0.35);
+  x.fill();
+}
+function labelDataUrl(p) {
+  var W = Math.round(LABEL.w * DPMM), H = Math.round(LABEL.h * DPMM);
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
+  var pad = Math.round(1.1 * DPMM), maxW = W - pad * 2;
+  function setFont(w, px) { x.font = w + ' ' + px + 'px ' + LFONT; }
+  function fit(text, w, px, min, width) { setFont(w, px); while (x.measureText(text).width > width && px > min) { px--; setFont(w, px); } return px; }
+  function clip(text, width) { if (x.measureText(text).width <= width) return text; while (text.length > 1 && x.measureText(text + '…').width > width) text = text.slice(0, -1); return text + '…'; }
+
+  // ১. দোকানের নাম
+  x.textAlign = 'center';
+  var shop = String(INFO.shopName || '');
+  var s1 = fit(shop, 800, 25, 15, maxW);
+  var y = pad + Math.round(s1 * 0.78);
+  x.fillText(clip(shop, maxW), W / 2, y);
+  // ২. প্রোডাক্টের নাম
+  var name = String(p.name || '');
+  var s2 = fit(name, 700, 20, 14, maxW);
+  y += 4 + Math.round(s2 * 0.95);
+  x.fillText(clip(name, maxW), W / 2, y);
+  // ৩. দাগ
+  y += Math.round(0.8 * DPMM);
+  x.fillRect(pad + 14, y, maxW - 28, 2);
+  y += 2 + Math.round(0.6 * DPMM);
+  // ৪. QR (প্রতিটা ঘর পুরো ডটে, তাই একদম পরিষ্কার)
+  var avail = H - pad + 2 - y;
+  var qr = qrcode(0, 'M'); qr.addData(String(p.id)); qr.make();
+  var n = qr.getModuleCount(), quiet = 2;
+  var mod = Math.max(2, Math.floor(Math.min(avail, Math.max(LABEL.qr, 16) * DPMM) / (n + quiet * 2)));
+  var qs = mod * (n + quiet * 2);
+  var qx = pad - quiet * mod + 2, qy = y + Math.floor((avail - qs) / 2);
+  for (var r = 0; r < n; r++) for (var col = 0; col < n; col++) if (qr.isDark(r, col)) x.fillRect(qx + (col + quiet) * mod, qy + (r + quiet) * mod, mod, mod);
+  // ৫. ডানদিকে দাম আর Thank you
+  var rx = qx + qs + 4, rw = W - pad - rx, cx = rx + rw / 2;
+  var price = String(Number(p.price));
+  var sp = 44; setFont(800, sp);
+  var tkPx = 24;
+  function priceW() { setFont(800, sp); var a = x.measureText(price).width; setFont(700, tkPx); return a + 6 + x.measureText('tk').width; }
+  while (priceW() > rw && sp > 24) { sp--; tkPx = Math.max(16, Math.round(sp * 0.55)); }
+  var block = 17 + 4 + Math.round(sp * 0.8) + 8 + 17;
+  var by = y + Math.max(0, Math.floor((avail - block) / 2));
+  x.textAlign = 'center'; setFont(700, 17);
+  x.fillText('Price', cx, by + 14);
+  var py = by + 17 + 4 + Math.round(sp * 0.74);
+  var pw = priceW(); setFont(800, sp); var nw = x.measureText(price).width;
+  x.textAlign = 'left';
+  x.fillText(price, cx - pw / 2, py);
+  setFont(700, tkPx); x.fillText('tk', cx - pw / 2 + nw + 6, py);
+  x.textAlign = 'center'; setFont(700, 17);
+  var ty = py + 8 + 15, tw = x.measureText('Thank you').width;
+  x.fillText('Thank you', cx, ty);
+  drawHeart(x, cx - tw / 2 - 11, ty - 6, 15); drawHeart(x, cx + tw / 2 + 11, ty - 6, 15);
+
+  // ৬. পুরো সাদা-কালো (ধূসর কিছু রাখা হয় না)
+  var img = x.getImageData(0, 0, W, H), d = img.data;
+  for (var i = 0; i < d.length; i += 4) { var v = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) < 165 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  x.putImageData(img, 0, 0);
+  return c.toDataURL('image/png');
+}
+function addToQueue(p, copies) {
+  var ex = QUEUE.filter(function (q) { return q.id === p.id; })[0];
+  if (ex) { ex.copies += copies; ex.name = p.name; ex.price = p.price; }
+  else QUEUE.push({ id: p.id, name: p.name, price: p.price, copies: copies });
+  saveQueue(); renderQueue();
+  toast(p.name + ': ' + copies + 'টা লেবেল তালিকায় যোগ হলো');
+}
+function saveQueue() { store('labelQueue', JSON.stringify(QUEUE)); }
+function renderQueue() {
+  var total = QUEUE.reduce(function (s, q) { return s + q.copies; }, 0);
+  $('qCount').textContent = total ? '(' + total + ')' : '';
+  if (!QUEUE.length) {
+    $('qTable').innerHTML = '<p class="mute">তালিকা খালি। নতুন প্রোডাক্ট যোগ করলে বা "প্রোডাক্ট ও স্টক" থেকে "লেবেল" চাপলে এখানে আসবে।</p>';
+    $('qPreview').innerHTML = ''; $('qInfo').textContent = ''; return;
+  }
+  var h = '<table><tr><th>ID</th><th>নাম</th><th class="n">দাম</th><th class="n">কয়টা</th><th></th></tr>';
+  QUEUE.forEach(function (q, i) {
+    h += '<tr><td>' + esc(q.id) + '</td><td>' + esc(q.name) + '</td><td class="n">' + tk(q.price) + '</td>' +
+      '<td class="n"><input type="number" min="1" value="' + q.copies + '" data-qi="' + i + '" style="width:80px"></td>' +
+      '<td class="n"><button class="btn ghost sm" data-qdel="' + i + '">✕</button></td></tr>';
+  });
+  $('qTable').innerHTML = h + '</table>';
+  $('qInfo').textContent = 'মোট ' + total + 'টা লেবেল';
+  document.querySelectorAll('[data-qi]').forEach(function (inp) {
+    inp.onchange = function () { var n = Math.max(1, Math.floor(Number(inp.value) || 1)); QUEUE[inp.dataset.qi].copies = n; saveQueue(); renderQueue(); };
+  });
+  document.querySelectorAll('[data-qdel]').forEach(function (b) {
+    b.onclick = function () { QUEUE.splice(Number(b.dataset.qdel), 1); saveQueue(); renderQueue(); };
+  });
+  if (typeof qrcode === 'undefined' || !INFO) return;
+  fontsReady().then(function () {
+    var prev = '';
+    QUEUE.slice(0, 6).forEach(function (q) { prev += '<img alt="" src="' + labelDataUrl(q) + '">'; });
+    $('qPreview').innerHTML = prev;
+  });
+}
+$('qClear').onclick = function () { QUEUE = []; saveQueue(); renderQueue(); };
+$('qPrint').onclick = function () {
+  if (!QUEUE.length) { toast('তালিকা খালি'); return; }
+  if (typeof qrcode === 'undefined') { toast('QR লাইব্রেরি লোড হয়নি, ইন্টারনেট চেক করে পেজ রিফ্রেশ করুন'); return; }
+  fontsReady().then(function () {
+    var html = '';
+    QUEUE.forEach(function (q) { var src = labelDataUrl(q); for (var i = 0; i < q.copies; i++) html += '<img alt="" src="' + src + '">'; });
+    $('printArea').innerHTML = html;
+    var imgs = Array.prototype.slice.call($('printArea').querySelectorAll('img'));
+    return Promise.all(imgs.map(function (im) { return im.decode ? im.decode().catch(function () {}) : null; }));
+  }).then(function () {
+    window.print();
+    modal('প্রিন্ট ঠিকমতো হয়েছে?', [{ html: '<p class="mute">সব লেবেল ঠিকভাবে প্রিন্ট হলে তালিকা খালি করে দিন। না হলে তালিকা রেখে আবার প্রিন্ট করতে পারবেন।</p>' }], 'হ্যাঁ, তালিকা খালি করো', function () {
+      QUEUE = []; saveQueue(); renderQueue(); $('printArea').innerHTML = '';
+    });
+  });
+};
+
+/* ---------- stock checks ---------- */
+function loadChecks() {
+  $('cBody').innerHTML = '<p class="mute">লোড হচ্ছে…</p>';
+  call('checks').then(function (list) {
+    if (!list.length) { $('cBody').innerHTML = '<p class="mute">এখনো কোনো স্টক চেক হয়নি।</p>'; return; }
+    var h = '';
+    list.forEach(function (c) {
+      var miss = c.rows.filter(function (r) { return r.diff !== 0; });
+      h += '<div class="card" style="background:#fafafa"><div class="row" style="justify-content:space-between"><b>' + esc(c.id) + ' — ' + esc(c.time) + '</b>' +
+        (c.applied ? '<span class="tag">স্টক ঠিক করা হয়েছে</span>' : '<button class="btn sm" data-apply="' + esc(c.id) + '">গণনা অনুযায়ী স্টক ঠিক করুন</button>') + '</div>';
+      h += '<p class="mute">' + c.rows.length + 'টি প্রোডাক্ট গোনা হয়েছে, ' + miss.length + 'টিতে পার্থক্য।</p>';
+      if (miss.length) {
+        h += '<table><tr><th>প্রোডাক্ট</th><th class="n">থাকার কথা</th><th class="n">পাওয়া গেছে</th><th class="n">পার্থক্য</th></tr>';
+        miss.forEach(function (r) { h += '<tr><td>' + esc(r.name) + ' <span class="mute">' + esc(r.id) + '</span></td><td class="n">' + r.expected + '</td><td class="n">' + r.counted + '</td><td class="n ' + (r.diff < 0 ? 'bad' : '') + '">' + (r.diff > 0 ? '+' : '') + r.diff + '</td></tr>'; });
+        h += '</table>';
+      }
+      h += '</div>';
+    });
+    $('cBody').innerHTML = h;
+    document.querySelectorAll('[data-apply]').forEach(function (b) {
+      b.onclick = function () {
+        modal('স্টক ঠিক করবেন?', [{ html: '<p class="mute">এই চেকে যে সংখ্যা গোনা হয়েছে, সিস্টেমের স্টক সেটাই করে দেওয়া হবে। পার্থক্যের রেকর্ড স্টক চেক শিটে থেকে যাবে।</p>' }], 'হ্যাঁ, ঠিক করুন', function () {
+          return call('applyCheck', { checkId: b.dataset.apply }).then(function (r) { toast(r.updated + 'টি প্রোডাক্টের স্টক আপডেট হলো'); loadChecks(); loadProducts(); });
+        });
+      };
+    });
+  }).catch(fail);
+}
+
+/* ---------- settings ---------- */
+function loadSettings() {
+  call('getSettings').then(function (s) {
+    $('sShop').value = s.shopName; $('sLow').value = s.lowStock;
+    $('sW').value = s.labelW; $('sH').value = s.labelH; $('sQ').value = s.qrSize;
+    $('sShopPin').value = s.shopPin; $('sAdmin').value = '';
+  }).catch(fail);
+  if (INFO && INFO.shopUrl) {
+    $('shopUrl').value = INFO.shopUrl;
+    if (typeof qrcode !== 'undefined') $('shopQr').innerHTML = qrSvg(INFO.shopUrl);
+  }
+}
+$('sSave').onclick = function () {
+  call('saveSettings', { shopName: $('sShop').value, lowStock: $('sLow').value, labelW: $('sW').value, labelH: $('sH').value, qrSize: $('sQ').value })
+    .then(function (s) {
+      INFO.shopName = s.shopName; INFO.lowStock = s.lowStock;
+      LABEL = { w: s.labelW, h: s.labelH, qr: s.qrSize }; applyLabelSize(); renderQueue();
+      $('shopTitle').textContent = s.shopName + ' — POS';
+      toast('সেভ হয়েছে');
+    }).catch(fail);
+};
+$('sPinSave').onclick = function () {
+  var a = $('sAdmin').value.trim(), s = $('sShopPin').value.trim();
+  call('saveSettings', { adminPin: a, shopPin: s }).then(function () {
+    if (a) { PIN = a; $('defaultPinWarn').classList.add('hidden'); if (store('adminPin')) store('adminPin', a); }
+    $('sAdmin').value = '';
+    toast('পিন সেভ হয়েছে' + (a ? '। নতুন অ্যাডমিন পিন মনে রাখুন!' : ''));
+  }).catch(fail);
+};
+
+/* ---------- ডেস্কটপ অ্যাপ ---------- */
+var deferredInstall = null;
+function isInstalled() { return window.matchMedia && matchMedia('(display-mode: standalone)').matches; }
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
+window.addEventListener('appinstalled', function () { deferredInstall = null; closeModal(); toast('✅ ডেস্কটপ অ্যাপ ইনস্টল হয়েছে। ডেস্কটপে "Trendy POS Admin" আইকন দেখুন।'); });
+$('btnDesk').onclick = function () {
+  if (isInstalled()) { modal('আপনি ডেস্কটপ অ্যাপেই আছেন ✅', [{ html: '<p class="mute">এটাই ডেস্কটপ অ্যাপ। ডেস্কটপের "Trendy POS Admin" আইকন থেকে সরাসরি খুলবে।</p>' }], null); return; }
+  if (deferredInstall) { var ev = deferredInstall; deferredInstall = null; ev.prompt(); return; }
+  if (IN_GAS) {
+    modal('ডেস্কটপ অ্যাপ', [{ html: '<p>ডেস্কটপ অ্যাপ ইনস্টল করতে নিচের বোতাম চাপুন। নতুন পাতায় অ্যাডমিন প্যানেল খুলবে। সেখানে পিন দিয়ে ঢুকে আবার <b>"🖥️ ডেস্কটপ অ্যাপ"</b> চাপলে ইনস্টল হবে।</p>' +
+      '<p><a class="btn" href="' + DESKTOP_URL + '" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">ডেস্কটপ অ্যাপের পাতা খুলুন</a></p>' +
+      '<p class="mute">ঠিকানা: ' + esc(DESKTOP_URL) + '</p>' }], null);
+    return;
+  }
+  modal('ডেস্কটপ অ্যাপ ইনস্টল', [{ html: '<ol style="line-height:1.9;padding-left:20px">' +
+    '<li>Chrome-এর ঠিকানার ঘরের ডানদিকে <b>⊕ / 🖥️ ইনস্টল আইকন</b> থাকলে সেটা চাপুন, তারপর <b>Install</b>।</li>' +
+    '<li>আইকন না থাকলে Chrome-এর <b>⋮</b> মেনু → <b>Cast, save and share</b> → <b>Install page as app…</b> (অথবা <b>Create shortcut…</b> → "Open as window" টিক দিন) → <b>Install</b>।</li>' +
+    '<li>ডেস্কটপে <b>"Trendy POS Admin"</b> আইকন চলে আসবে। না এলে Start মেনুতে অ্যাপটা খুঁজে রাইট-ক্লিক করে <b>Pin to taskbar</b> করুন।</li></ol>' +
+    '<p class="mute">পেজ খোলার পর ১০–২০ সেকেন্ড অপেক্ষা করে এই বোতাম আবার চাপলে সরাসরি ইনস্টলের জানালাও আসতে পারে।</p>' }], null);
+};
+if (!IN_GAS && 'serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+
+/* ---------- শুরু: মনে রাখা পিন থাকলে সরাসরি ঢোকা ---------- */
+(function () {
+  var saved = store('adminPin');
+  if (saved) { $('login').classList.add('hidden'); login(saved); } else $('pin').focus();
+})();
+</script>
+</body>
+</html>
