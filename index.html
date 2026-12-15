@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -81,60 +81,60 @@
 <body>
 
 <div id="login">
-  <button class="big" id="btnInstall2" style="margin-bottom:18px;background:#111827" hidden>📲 অ্যাপটা মোবাইলে ইনস্টল করুন</button>
+  <button class="big" id="btnInstall2" style="margin-bottom:18px;background:#111827" hidden>📲 Install the app on this phone</button>
   <h2 style="text-align:center" id="loginTitle">Trendy Shopping POS</h2>
-  <p style="text-align:center;color:#6b7280">দোকানের পিন দিন</p>
+  <p style="text-align:center;color:#6b7280">Enter the shop PIN</p>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off">
-  <button class="big" id="loginBtn">প্রবেশ</button>
+  <button class="big" id="loginBtn">Log in</button>
   <p id="loginMsg" style="text-align:center;color:#b91c1c"></p>
 </div>
 
 <div id="app" class="hidden">
   <header>
-    <h1 id="title">দোকান</h1>
-    <button id="btnInstall" class="hidden">📲 ইনস্টল</button>
-    <button id="btnToday">আজকের হিসাব</button>
+    <h1 id="title">Shop</h1>
+    <button id="btnInstall" class="hidden">📲 Install</button>
+    <button id="btnToday">Today</button>
     <button id="btnMenu">⋮</button>
   </header>
 
-  <!-- বিক্রি / স্টক চেক (একই স্ক্রিন) -->
+  <!-- Sale / stock check (same screen) -->
   <div id="scrSale" class="wrap">
-    <div id="checkBar" class="modebar hidden">📦 <b>স্টক চেক মোড</b>: দোকানের প্রতিটা প্রোডাক্ট স্ক্যান করুন, তারপর পাশের ঘরে কয় পিস পেলেন লিখুন।</div>
+    <div id="checkBar" class="modebar hidden">📦 <b>Stock check mode</b>: scan each product in the shop, then enter how many pieces you found.</div>
     <div class="cam" id="cam">
       <video id="video" playsinline muted></video>
       <div class="frame"></div>
-      <div class="msg" id="camMsg">ক্যামেরা চালু হচ্ছে…</div>
+      <div class="msg" id="camMsg">Starting camera…</div>
     </div>
     <div class="tools">
-      <button id="btnCam">⏸ ক্যামেরা বন্ধ</button>
-      <label>📷 ছবি তুলে স্ক্যান<input id="photo" type="file" accept="image/*" capture="environment" class="hidden"></label>
+      <button id="btnCam">⏸ Camera off</button>
+      <label>📷 Scan from photo<input id="photo" type="file" accept="image/*" capture="environment" class="hidden"></label>
     </div>
     <div class="search">
-      <input id="q" placeholder="🔍 QR কাজ না করলে নাম লিখে খুঁজুন">
+      <input id="q" placeholder="🔍 QR not working? Search by name">
       <div class="results hidden" id="results"></div>
     </div>
     <div id="cart"></div>
   </div>
 
-  <!-- আজকের হিসাব -->
+  <!-- Today -->
   <div id="scrToday" class="wrap hidden">
     <div id="todayBody"></div>
-    <button class="big ghost" id="btnBack1">← বিক্রিতে ফিরে যান</button>
+    <button class="big ghost" id="btnBack1">← Back to sales</button>
   </div>
 
   <div class="bottom" id="bottomSale">
-    <div class="totalrow"><span id="cnt" style="color:#6b7280">০ পিস</span><span class="t" id="total">৳0</span></div>
+    <div class="totalrow"><span id="cnt" style="color:#6b7280">0 pcs</span><span class="t" id="total">Tk 0</span></div>
     <div class="pay">
-      <button class="cash" data-pay="Cash">💵 ক্যাশ</button>
-      <button class="bk" data-pay="bKash">📱 বিকাশ</button>
+      <button class="cash" data-pay="Cash">💵 Cash</button>
+      <button class="bk" data-pay="bKash">📱 bKash</button>
     </div>
-    <button class="big" id="btnOk" disabled>✓ OK — বিক্রি নিশ্চিত করুন</button>
+    <button class="big" id="btnOk" disabled>✓ OK — Confirm sale</button>
   </div>
   <div class="bottom hidden" id="bottomCheck">
-    <label style="display:block;margin-bottom:8px;font-size:14px"><input type="checkbox" id="checkAll"> সব প্রোডাক্ট মিলাও (যা স্ক্যান হয়নি তা ০ ধরা হবে)</label>
+    <label style="display:block;margin-bottom:8px;font-size:14px"><input type="checkbox" id="checkAll"> Check all products (anything not scanned counts as 0)</label>
     <div style="display:flex;gap:8px">
-      <button class="big ghost" id="btnCheckExit" style="flex:1">বাতিল</button>
-      <button class="big" id="btnCheckSubmit" style="flex:2">গণনা জমা দিন</button>
+      <button class="big ghost" id="btnCheckExit" style="flex:1">Cancel</button>
+      <button class="big" id="btnCheckSubmit" style="flex:2">Submit count</button>
     </div>
   </div>
 </div>
@@ -144,11 +144,11 @@
 
 <script>
 var PIN = '';
-var ADMIN_PIN = '';           // শুধু স্টক চেকের সময় মেমোরিতে থাকে
+var ADMIN_PIN = '';           // kept in memory only during a stock check
 var INFO = null;
 var PRODUCTS = {};            // id -> product
 var CART = [];                // [{id,name,price,qty,stock}]
-var COUNTS = [];              // স্টক চেক: [{id,name,count,expected}]
+var COUNTS = [];              // stock check: [{id,name,count,expected}]
 var PAY = '';
 var CLIENT_ID = '';
 var MODE = 'sale';            // 'sale' | 'check'
@@ -156,8 +156,8 @@ var MODE = 'sale';            // 'sale' | 'check'
 /* ---------- helpers ---------- */
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function tk(n) { return '৳' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
-function bn(n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
+function tk(n) { return 'Tk ' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+function bn(n) { return String(n); }
 function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2500); }
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 var API = 'https://script.google.com/macros/s/AKfycbxi-YGRP5-M1S-mGLH7MLEfFWf_2oWM6SmKgWdeTzvPs8ftlkIGpMzlQEdHXqISamSY/exec';
@@ -166,9 +166,9 @@ function call(action, payload, pin) {
     method: 'POST', redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: action, pin: pin || PIN, payload: payload || {} })
-  }).then(function (r) { return r.json(); }, function () { throw new Error('ইন্টারনেট সমস্যা, আবার চেষ্টা করুন'); })
-    .catch(function (e) { throw new Error(e && /ইন্টারনেট/.test(e.message) ? e.message : 'সার্ভার থেকে ঠিক উত্তর আসেনি'); })
-    .then(function (r) { if (r && r.ok) return r.data; throw new Error(r ? r.error : 'সার্ভার থেকে উত্তর আসেনি'); });
+  }).then(function (r) { return r.json(); }, function () { throw new Error('Internet problem, please try again'); })
+    .catch(function (e) { throw new Error(e && /Internet/.test(e.message) ? e.message : 'Invalid response from server'); })
+    .then(function (r) { if (r && r.ok) return r.data; throw new Error(r ? r.error : 'No response from server'); });
 }
 function uid() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
 var actx = null;
@@ -187,7 +187,7 @@ function closeSheet() { $('ovl').classList.add('hidden'); }
 /* ---------- login ---------- */
 function doLogin(pin, silent) {
   PIN = pin;
-  if (!silent) $('loginMsg').textContent = 'যাচাই হচ্ছে…';
+  if (!silent) $('loginMsg').textContent = 'Checking…';
   return call('login').then(function (info) {
     INFO = info;
     store('shopPin', pin);
@@ -233,7 +233,7 @@ function decode(source, w, h) {
   return Promise.resolve(r ? r.data : null);
 }
 function startCam() {
-  $('camMsg').textContent = 'ক্যামেরা চালু হচ্ছে…'; $('camMsg').classList.remove('hidden');
+  $('camMsg').textContent = 'Starting camera…'; $('camMsg').classList.remove('hidden');
   initDetector().then(function (d) {
     detector = d;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
@@ -242,7 +242,7 @@ function startCam() {
     stream = s; var v = $('video'); v.srcObject = s;
     return v.play();
   }).then(function () {
-    camOn = true; $('camMsg').classList.add('hidden'); $('btnCam').textContent = '⏸ ক্যামেরা বন্ধ';
+    camOn = true; $('camMsg').classList.add('hidden'); $('btnCam').textContent = '⏸ Camera off';
     var busy = false;
     scanTimer = setInterval(function () {
       var v = $('video');
@@ -254,16 +254,16 @@ function startCam() {
     }, 220);
   }).catch(function () {
     camOn = false;
-    $('camMsg').innerHTML = '<div>লাইভ ক্যামেরা চালু হয়নি।<br>নিচের <b>"📷 ছবি তুলে স্ক্যান"</b> চাপুন, অথবা Chrome-এ ক্যামেরার অনুমতি দিন।</div>';
-    $('btnCam').textContent = '▶ ক্যামেরা চালু';
+    $('camMsg').innerHTML = '<div>Live camera did not start.<br>Tap <b>"📷 Scan from photo"</b> below, or allow camera access in Chrome.</div>';
+    $('btnCam').textContent = '▶ Camera on';
   });
 }
 function stopCam() {
   clearInterval(scanTimer); scanTimer = null;
   if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
   stream = null; camOn = false;
-  $('camMsg').textContent = 'ক্যামেরা বন্ধ আছে'; $('camMsg').classList.remove('hidden');
-  $('btnCam').textContent = '▶ ক্যামেরা চালু';
+  $('camMsg').textContent = 'Camera is off'; $('camMsg').classList.remove('hidden');
+  $('btnCam').textContent = '▶ Camera on';
 }
 $('btnCam').onclick = function () { if (camOn) stopCam(); else startCam(); };
 document.addEventListener('visibilitychange', function () { if (document.hidden && camOn) stopCam(); });
@@ -277,7 +277,7 @@ $('photo').onchange = function () {
       detector = d;
       return decode(img, Math.round(img.width * scale), Math.round(img.height * scale));
     }).then(function (code) {
-      if (code) onCode(code, true); else { beep(false); toast('ছবিতে QR পাওয়া যায়নি, কাছে থেকে আবার তুলুন'); }
+      if (code) onCode(code, true); else { beep(false); toast('No QR found in the photo, take it again closer'); }
       URL.revokeObjectURL(img.src);
     });
   };
@@ -294,8 +294,8 @@ function onCode(raw, force) {
   if (!p) {
     loadProducts().then(function () {
       if (PRODUCTS[code]) addProduct(PRODUCTS[code]);
-      else { beep(false); toast('এই QR চেনা যায়নি: ' + code); }
-    }).catch(function () { beep(false); toast('এই QR চেনা যায়নি: ' + code); });
+      else { beep(false); toast('Unknown QR: ' + code); }
+    }).catch(function () { beep(false); toast('Unknown QR: ' + code); });
     return;
   }
   addProduct(p);
@@ -306,7 +306,7 @@ function addProduct(p) {
   if (MODE === 'check') {
     var c = COUNTS.filter(function (x) { return x.id === p.id; })[0];
     if (c) c.count++; else COUNTS.unshift({ id: p.id, name: p.name, count: 1 });
-    renderCounts(); toast(p.name + ' — গোনা হয়েছে');
+    renderCounts(); toast(p.name + ' — counted');
     return;
   }
   var it = CART.filter(function (x) { return x.id === p.id; })[0];
@@ -324,7 +324,7 @@ $('q').oninput = function () {
     .filter(function (p) { return (p.name + ' ' + p.id).toLowerCase().indexOf(q) >= 0; }).slice(0, 20);
   box.innerHTML = list.length ? list.map(function (p) {
     return '<div data-id="' + esc(p.id) + '"><span>' + esc(p.name) + ' <small style="color:#6b7280">' + esc(p.id) + '</small></span><b>' + tk(p.price) + '</b></div>';
-  }).join('') : '<div style="color:#6b7280">কিছু পাওয়া যায়নি</div>';
+  }).join('') : '<div style="color:#6b7280">Nothing found</div>';
   box.classList.remove('hidden');
   box.querySelectorAll('[data-id]').forEach(function (el) {
     el.onclick = function () { addProduct(PRODUCTS[el.dataset.id]); $('q').value = ''; box.classList.add('hidden'); };
@@ -336,62 +336,62 @@ function cartTotal() { return CART.reduce(function (s, x) { return s + x.price *
 function cartQty() { return CART.reduce(function (s, x) { return s + x.qty; }, 0); }
 function renderCart() {
   if (MODE !== 'sale') return;
-  if (!CART.length) $('cart').innerHTML = '<div class="empty">পণ্যের QR কোড ক্যামেরার সামনে ধরুন।<br>একই পণ্য ২টা হলে আবার স্ক্যান করুন বা + চাপুন।</div>';
+  if (!CART.length) $('cart').innerHTML = '<div class="empty">Hold the product’s QR code in front of the camera.<br>For 2 of the same item, scan again or tap +.</div>';
   else {
     $('cart').innerHTML = CART.map(function (x, i) {
-      var warn = x.qty > x.stock ? '<div class="warnline">⚠️ সিস্টেমে স্টক ' + bn(x.stock) + ' পিস। মালিককে জানান।</div>' : '';
+      var warn = x.qty > x.stock ? '<div class="warnline">⚠️ System stock is ' + bn(x.stock) + ' pcs. Please tell the owner.</div>' : '';
       return '<div class="item"><div class="nm"><b>' + esc(x.name) + '</b><small>' + tk(x.price) + ' × ' + bn(x.qty) + ' = <b style="display:inline;color:#111827">' + tk(x.price * x.qty) + '</b></small>' + warn + '</div>' +
         '<div class="qty"><button data-m="' + i + '">−</button><span>' + bn(x.qty) + '</span><button data-p="' + i + '">+</button></div></div>';
-    }).join('') + '<button class="big ghost" id="btnClear" style="margin-top:6px">সব মুছে নতুন করে শুরু</button>';
+    }).join('') + '<button class="big ghost" id="btnClear" style="margin-top:6px">Clear all and start over</button>';
     $('cart').querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { CART[b.dataset.p].qty++; CLIENT_ID = ''; renderCart(); }; });
     $('cart').querySelectorAll('[data-m]').forEach(function (b) {
       b.onclick = function () { var i = Number(b.dataset.m); CART[i].qty--; if (CART[i].qty < 1) CART.splice(i, 1); CLIENT_ID = ''; renderCart(); };
     });
     $('btnClear').onclick = function () {
-      sheet('<h2>সব পণ্য মুছে ফেলবেন?</h2><p style="color:#6b7280">এই বিলটা বাতিল হবে, কোনো হিসাব যাবে না।</p><div style="display:flex;gap:8px"><button class="big ghost" id="x1">না</button><button class="big red" id="x2">হ্যাঁ, মুছুন</button></div>');
+      sheet('<h2>Remove all items?</h2><p style="color:#6b7280">This bill will be cancelled and nothing will be recorded.</p><div style="display:flex;gap:8px"><button class="big ghost" id="x1">No</button><button class="big red" id="x2">Yes, clear</button></div>');
       $('x1').onclick = closeSheet; $('x2').onclick = function () { resetSale(); closeSheet(); };
     };
   }
   $('total').textContent = tk(cartTotal());
-  $('cnt').textContent = bn(cartQty()) + ' পিস';
+  $('cnt').textContent = bn(cartQty()) + ' pcs';
   document.querySelectorAll('[data-pay]').forEach(function (b) { b.classList.toggle('on', b.dataset.pay === PAY); });
   $('btnOk').disabled = !CART.length;
-  $('btnOk').textContent = !CART.length ? '✓ OK — বিক্রি নিশ্চিত করুন' : (PAY ? '✓ OK — ' + tk(cartTotal()) + ' নিশ্চিত করুন' : 'আগে ক্যাশ না বিকাশ বেছে নিন');
+  $('btnOk').textContent = !CART.length ? '✓ OK — Confirm sale' : (PAY ? '✓ OK — ' + tk(cartTotal()) + ' Confirm' : 'First choose Cash or bKash');
 }
 document.querySelectorAll('[data-pay]').forEach(function (b) { b.onclick = function () { PAY = b.dataset.pay; renderCart(); }; });
 function resetSale() { CART = []; PAY = ''; CLIENT_ID = ''; renderCart(); }
 
 $('btnOk').onclick = function () {
   if (!CART.length) return;
-  if (!PAY) { beep(false); toast('কাস্টমার ক্যাশ দিয়েছে না বিকাশে? উপরের বোতাম থেকে বেছে নিন'); return; }
-  var h = '<h2>বিল নিশ্চিত করুন</h2>';
+  if (!PAY) { beep(false); toast('Did the customer pay Cash or bKash? Choose with the buttons above'); return; }
+  var h = '<h2>Confirm bill</h2>';
   CART.forEach(function (x) { h += '<div class="line"><span>' + esc(x.name) + ' × ' + bn(x.qty) + '</span><b>' + tk(x.price * x.qty) + '</b></div>'; });
-  h += '<div class="line" style="border:0;font-size:22px;padding-top:10px"><b>মোট (' + (PAY === 'bKash' ? 'বিকাশ' : 'ক্যাশ') + ')</b><b>' + tk(cartTotal()) + '</b></div>';
-  h += '<p style="color:#6b7280;font-size:14px">' + (PAY === 'bKash' ? 'বিকাশে টাকা এসেছে কিনা মোবাইলে মেসেজ দেখে নিশ্চিত হয়ে তারপর OK চাপুন।' : 'কাস্টমারের কাছ থেকে টাকা বুঝে নিয়ে তারপর OK চাপুন।') + '</p>';
-  h += '<div style="display:flex;gap:8px"><button class="big ghost" id="c1" style="flex:1">ফিরে যান</button><button class="big" id="c2" style="flex:2">✓ OK</button></div><p id="cErr" style="color:#b91c1c"></p>';
+  h += '<div class="line" style="border:0;font-size:22px;padding-top:10px"><b>Total (' + (PAY === 'bKash' ? 'bKash' : 'Cash') + ')</b><b>' + tk(cartTotal()) + '</b></div>';
+  h += '<p style="color:#6b7280;font-size:14px">' + (PAY === 'bKash' ? 'Check the bKash SMS on your phone to confirm the money arrived, then tap OK.' : 'Collect the money from the customer, then tap OK.') + '</p>';
+  h += '<div style="display:flex;gap:8px"><button class="big ghost" id="c1" style="flex:1">Back</button><button class="big" id="c2" style="flex:2">✓ OK</button></div><p id="cErr" style="color:#b91c1c"></p>';
   sheet(h);
   $('c1').onclick = closeSheet;
   $('c2').onclick = sendSale;
 };
 function sendSale() {
-  var btn = $('c2'); btn.classList.add('busy'); btn.textContent = 'পাঠানো হচ্ছে…';
-  if (!CLIENT_ID) CLIENT_ID = uid();     // আবার চেষ্টা করলে একই ID, তাই দুইবার হিসাব হবে না
+  var btn = $('c2'); btn.classList.add('busy'); btn.textContent = 'Sending…';
+  if (!CLIENT_ID) CLIENT_ID = uid();     // same ID on retry, so a sale is never recorded twice
   call('sale', { clientId: CLIENT_ID, payment: PAY, items: CART.map(function (x) { return { id: x.id, qty: x.qty }; }) })
     .then(function (r) {
-      var payName = PAY === 'bKash' ? 'বিকাশ' : 'ক্যাশ';
+      var payName = PAY === 'bKash' ? 'bKash' : 'Cash';
       r.lines && r.lines.forEach(function (l) { if (PRODUCTS[l.id]) PRODUCTS[l.id].stock = l.stock; });
       resetSale();
       beep(true);
-      sheet('<div class="done"><div class="ok">✅</div><div>বিক্রি সেভ হয়েছে</div><div class="amt">' + tk(r.total) + '</div>' +
-        '<div style="color:#6b7280">বিল নং ' + esc(r.saleId) + ' · ' + payName + ' · ' + esc(r.time) + '</div></div>' +
-        '<button class="big" id="d1" style="margin-top:14px">নতুন বিক্রি</button>');
+      sheet('<div class="done"><div class="ok">✅</div><div>Sale saved</div><div class="amt">' + tk(r.total) + '</div>' +
+        '<div style="color:#6b7280">Bill no. ' + esc(r.saleId) + ' · ' + payName + ' · ' + esc(r.time) + '</div></div>' +
+        '<button class="big" id="d1" style="margin-top:14px">New sale</button>');
       $('d1').onclick = closeSheet;
       loadProducts().catch(function () {});
     })
     .catch(function (e) {
       beep(false);
-      btn.classList.remove('busy'); btn.textContent = '↻ আবার চেষ্টা করুন';
-      $('cErr').textContent = '❌ বিক্রি সেভ হয়নি। ' + e.message;
+      btn.classList.remove('busy'); btn.textContent = '↻ Try again';
+      $('cErr').textContent = '❌ Sale not saved. ' + e.message;
     });
 }
 
@@ -400,19 +400,19 @@ $('btnToday').onclick = function () {
   if (MODE === 'check') return;
   $('scrSale').classList.add('hidden'); $('bottomSale').classList.add('hidden'); $('scrToday').classList.remove('hidden');
   stopCam();
-  $('todayBody').innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  $('todayBody').innerHTML = '<div class="empty">Loading…</div>';
   call('today').then(function (d) {
     var s = d.summary;
-    var h = '<div class="stats"><div class="main"><small>আজকের মোট বিক্রি</small><b>' + tk(s.total) + '</b></div>' +
-      '<div><small>💵 ক্যাশ</small><b>' + tk(s.cash) + '</b></div><div><small>📱 বিকাশ</small><b>' + tk(s.bkash) + '</b></div>' +
-      '<div><small>বিল</small><b>' + bn(s.count) + '</b></div><div><small>পিস</small><b>' + bn(s.qty) + '</b></div></div>';
-    h += '<div class="card"><b>আজকের বিল</b>';
-    if (!d.sales.length) h += '<div class="empty">আজ এখনো কোনো বিক্রি হয়নি</div>';
+    var h = '<div class="stats"><div class="main"><small>Today’s total sales</small><b>' + tk(s.total) + '</b></div>' +
+      '<div><small>💵 Cash</small><b>' + tk(s.cash) + '</b></div><div><small>📱 bKash</small><b>' + tk(s.bkash) + '</b></div>' +
+      '<div><small>Bills</small><b>' + bn(s.count) + '</b></div><div><small>Pieces</small><b>' + bn(s.qty) + '</b></div></div>';
+    h += '<div class="card"><b>Today’s bills</b>';
+    if (!d.sales.length) h += '<div class="empty">No sales yet today</div>';
     d.sales.forEach(function (x) {
       h += '<div class="sale ' + (x.voided ? 'void' : '') + '"><div><small style="color:#6b7280">' + esc(x.time.slice(11)) + ' · ' + esc(x.id) + '</small><div>' + esc(x.desc) + '</div></div>' +
-        '<div style="text-align:right;white-space:nowrap"><b>' + tk(x.total) + '</b><br><span class="tag ' + (x.payment === 'বিকাশ' ? 'bk' : '') + '">' + esc(x.voided ? 'বাতিল' : x.payment) + '</span></div></div>';
+        '<div style="text-align:right;white-space:nowrap"><b>' + tk(x.total) + '</b><br><span class="tag ' + (x.payment === 'bKash' ? 'bk' : '') + '">' + esc(x.voided ? 'Voided' : x.payment) + '</span></div></div>';
     });
-    h += '</div><p style="color:#6b7280;font-size:13px">ভুল বিল হলে মালিককে জানান, শুধু মালিক বিল বাতিল করতে পারবেন।</p>';
+    h += '</div><p style="color:#6b7280;font-size:13px">If a bill is wrong, tell the owner. Only the owner can void bills.</p>';
     $('todayBody').innerHTML = h;
   }).catch(function (e) { $('todayBody').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; });
 };
@@ -423,20 +423,20 @@ $('btnBack1').onclick = function () {
 
 /* ---------- menu ---------- */
 $('btnMenu').onclick = function () {
-  sheet('<h2>মেনু</h2>' +
-    '<button class="big ghost" id="m1" style="margin-bottom:8px">↻ প্রোডাক্ট লিস্ট রিফ্রেশ</button>' +
-    '<button class="big ghost" id="m2" style="margin-bottom:8px">📦 স্টক চেক (মালিকের জন্য)</button>' +
-    '<button class="big ghost" id="m5" style="margin-bottom:8px">📲 হোম স্ক্রিনে অ্যাপ যোগ করুন</button>' +
-    '<button class="big ghost" id="m3" style="margin-bottom:8px">🚪 লগ আউট</button>' +
-    '<button class="big" id="m4">বন্ধ করুন</button>');
+  sheet('<h2>Menu</h2>' +
+    '<button class="big ghost" id="m1" style="margin-bottom:8px">↻ Refresh product list</button>' +
+    '<button class="big ghost" id="m2" style="margin-bottom:8px">📦 Stock check (owner only)</button>' +
+    '<button class="big ghost" id="m5" style="margin-bottom:8px">📲 Add app to home screen</button>' +
+    '<button class="big ghost" id="m3" style="margin-bottom:8px">🚪 Log out</button>' +
+    '<button class="big" id="m4">Close</button>');
   $('m4').onclick = closeSheet;
-  $('m1').onclick = function () { loadProducts().then(function () { toast('রিফ্রেশ হয়েছে: ' + bn(Object.keys(PRODUCTS).length) + 'টি প্রোডাক্ট'); closeSheet(); }).catch(function (e) { toast(e.message); }); };
+  $('m1').onclick = function () { loadProducts().then(function () { toast('Refreshed: ' + bn(Object.keys(PRODUCTS).length) + ' products'); closeSheet(); }).catch(function (e) { toast(e.message); }); };
   $('m3').onclick = function () { store('shopPin', null); location.reload(); };
   $('m2').onclick = askAdmin;
   $('m5').onclick = installApp;
 };
 
-/* ---------- install (হোম স্ক্রিনে অ্যাপ) ---------- */
+/* ---------- install (home screen app) ---------- */
 var deferredInstall = null;
 function isInstalled() {
   return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -451,10 +451,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
 });
 window.addEventListener('appinstalled', function () {
   deferredInstall = null; showInstallButtons(false); closeSheet();
-  toast('✅ অ্যাপ ইনস্টল হয়েছে। হোম স্ক্রিনে "Trendy POS" আইকন দেখুন।');
+  toast('✅ App installed. Look for the "Trendy POS" icon on your home screen.');
 });
 function installApp() {
-  if (isInstalled()) { sheet('<h2>অ্যাপ আগেই ইনস্টল করা আছে ✅</h2><p>আপনি এখন অ্যাপের ভেতরেই আছেন।</p><button class="big" id="i9">ঠিক আছে</button>'); $('i9').onclick = closeSheet; return; }
+  if (isInstalled()) { sheet('<h2>The app is already installed ✅</h2><p>You are inside the app now.</p><button class="big" id="i9">OK</button>'); $('i9').onclick = closeSheet; return; }
   if (deferredInstall) {
     var ev = deferredInstall; deferredInstall = null;
     ev.prompt();
@@ -465,19 +465,19 @@ function installApp() {
   var inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|WhatsApp|Line\/|; wv\)/i.test(ua);
   var samsung = /SamsungBrowser/i.test(ua);
   var url = location.href.split('#')[0];
-  var h = '<h2>হোম স্ক্রিনে অ্যাপ যোগ করুন</h2>';
+  var h = '<h2>Add the app to your home screen</h2>';
   if (inApp) {
-    h += '<p>আপনি লিংকটা অন্য অ্যাপের (WhatsApp/Messenger ইত্যাদি) ভেতর থেকে খুলেছেন, তাই ইনস্টলের অপশন আসছে না।</p>' +
-      '<p>উপরের ⋮ বা ⋯ মেনু থেকে <b>"Open in Chrome"</b> / <b>"Chrome-এ খুলুন"</b> চাপুন। অথবা Chrome খুলে নিজে লিখুন:<br><b>' + esc(url) + '</b></p>';
+    h += '<p>You opened the link inside another app (WhatsApp, Messenger, etc.), so the install option is not available.</p>' +
+      '<p>From the ⋮ or ⋯ menu at the top, tap <b>"Open in Chrome"</b>. Or open Chrome and type:<br><b>' + esc(url) + '</b></p>';
   } else if (samsung) {
-    h += '<ol style="line-height:1.8;padding-left:20px"><li>নিচের <b>≡</b> (তিন দাগ) মেনু চাপুন</li><li><b>"Add page to"</b> / <b>"পৃষ্ঠা যোগ করুন"</b> চাপুন</li><li><b>"Home screen"</b> / <b>"হোম স্ক্রিন"</b> বেছে নিন, তারপর <b>Add</b></li></ol>';
+    h += '<ol style="line-height:1.8;padding-left:20px"><li>Tap the <b>≡</b> (three lines) menu at the bottom</li><li>Tap <b>"Add page to"</b></li><li>Choose <b>"Home screen"</b>, then <b>Add</b></li></ol>';
   } else {
-    h += '<ol style="line-height:1.8;padding-left:20px"><li>Chrome-এর উপরে ডানদিকে <b>⋮</b> (তিন ফোঁটা) চাপুন</li>' +
-      '<li><b>"Add to Home screen"</b> বা <b>"Install app"</b> চাপুন। না দেখলে <b>"Share…"</b> বা <b>"Cast, save and share"</b>-এর ভেতরে দেখুন।</li>' +
-      '<li><b>Install</b> / <b>Add</b> চাপুন</li></ol>' +
-      '<p style="color:#6b7280;font-size:14px">তবুও না এলে পেজটা একবার বন্ধ করে আবার খুলুন, তারপর ১০–২০ সেকেন্ড অপেক্ষা করুন। এই মেনুর উপরের দিকে বা লগইন পাতায় "📲 ইনস্টল" বোতাম চলে আসবে।</p>';
+    h += '<ol style="line-height:1.8;padding-left:20px"><li>Tap <b>⋮</b> (three dots) at the top right of Chrome</li>' +
+      '<li>Tap <b>"Add to Home screen"</b> or <b>"Install app"</b>. If you don’t see it, look inside <b>"Share…"</b> or <b>"Cast, save and share"</b>.</li>' +
+      '<li>Tap <b>Install</b> / <b>Add</b></li></ol>' +
+      '<p style="color:#6b7280;font-size:14px">If it still doesn’t appear, close and reopen the page, then wait 10–20 seconds. An "📲 Install" button will appear at the top or on the login page.</p>';
   }
-  h += '<button class="big" id="i9" style="margin-top:6px">ঠিক আছে</button>';
+  h += '<button class="big" id="i9" style="margin-top:6px">OK</button>';
   sheet(h); $('i9').onclick = closeSheet;
 }
 $('btnInstall').onclick = installApp;
@@ -488,16 +488,16 @@ if ('serviceWorker' in navigator) {
 
 /* ---------- stock check ---------- */
 function askAdmin() {
-  if (CART.length) { toast('আগে চলমান বিলটা শেষ বা বাতিল করুন'); closeSheet(); return; }
-  sheet('<h2>স্টক চেক</h2><p style="color:#6b7280">এটা শুধু মালিকের জন্য। অ্যাডমিন পিন দিন।</p>' +
+  if (CART.length) { toast('First finish or clear the current bill'); closeSheet(); return; }
+  sheet('<h2>Stock check</h2><p style="color:#6b7280">Owner only. Enter the admin PIN.</p>' +
     '<input id="ap" type="password" inputmode="numeric" style="width:100%;font-size:24px;text-align:center;padding:10px;border:1px solid #d1d5db;border-radius:10px;margin-bottom:10px">' +
-    '<div style="display:flex;gap:8px"><button class="big ghost" id="a1">বাতিল</button><button class="big" id="a2">শুরু করুন</button></div><p id="aErr" style="color:#b91c1c"></p>');
+    '<div style="display:flex;gap:8px"><button class="big ghost" id="a1">Cancel</button><button class="big" id="a2">Start</button></div><p id="aErr" style="color:#b91c1c"></p>');
   setTimeout(function () { $('ap').focus(); }, 50);
   $('a1').onclick = closeSheet;
   $('a2').onclick = function () {
     var pin = $('ap').value.trim();
     call('login', {}, pin).then(function (info) {
-      if (info.role !== 'admin') throw new Error('এটা অ্যাডমিন পিন নয়');
+      if (info.role !== 'admin') throw new Error('That is not the admin PIN');
       ADMIN_PIN = pin; enterCheck(); closeSheet();
     }).catch(function (e) { $('aErr').textContent = '❌ ' + e.message; });
   };
@@ -519,7 +519,7 @@ function exitCheck() {
   renderCart();
 }
 function renderCounts() {
-  if (!COUNTS.length) { $('cart').innerHTML = '<div class="empty">প্রতিটা প্রোডাক্টের একটা পিস স্ক্যান করুন, তারপর মোট কয় পিস পেলেন সেটা লিখুন।</div>'; return; }
+  if (!COUNTS.length) { $('cart').innerHTML = '<div class="empty">Scan one piece of each product, then enter how many pieces you found in total.</div>'; return; }
   $('cart').innerHTML = COUNTS.map(function (c, i) {
     return '<div class="item"><div class="nm"><b>' + esc(c.name) + '</b><small>' + esc(c.id) + '</small></div>' +
       '<div class="qty"><button data-cm="' + i + '">−</button><input type="number" min="0" value="' + c.count + '" data-ci="' + i + '"><button data-cp="' + i + '">+</button></div></div>';
@@ -531,27 +531,27 @@ function renderCounts() {
 $('btnCheckExit').onclick = exitCheck;
 $('btnCheckSubmit').onclick = function () {
   var all = $('checkAll').checked;
-  if (!COUNTS.length && !all) { toast('কিছুই গোনা হয়নি'); return; }
+  if (!COUNTS.length && !all) { toast('Nothing has been counted'); return; }
   var counts = {};
   COUNTS.forEach(function (c) { counts[c.id] = c.count; });
   var btn = $('btnCheckSubmit'); btn.classList.add('busy');
   call('stockCheck', { counts: counts, mode: all ? 'all' : 'scanned' }, ADMIN_PIN).then(function (r) {
     var diff = r.rows.filter(function (x) { return x.diff !== 0; });
-    var h = '<h2>স্টক চেকের ফলাফল</h2>';
-    if (!diff.length) h += '<p style="font-size:18px">✅ সব মিলে গেছে! ' + bn(r.rows.length) + 'টি প্রোডাক্ট চেক করা হয়েছে।</p>';
+    var h = '<h2>Stock check result</h2>';
+    if (!diff.length) h += '<p style="font-size:18px">✅ Everything matches! ' + bn(r.rows.length) + ' products checked.</p>';
     else {
-      if (r.missingPieces) h += '<p class="bad">মোট ' + bn(r.missingPieces) + ' পিস মাল কম (বিক্রয়মূল্যে ' + tk(r.missingValue) + ')</p>';
+      if (r.missingPieces) h += '<p class="bad">' + bn(r.missingPieces) + ' pcs missing in total (worth ' + tk(r.missingValue) + ')</p>';
       diff.forEach(function (x) {
-        h += '<div class="line"><span>' + esc(x.name) + '<br><small style="color:#6b7280">থাকার কথা ' + bn(x.expected) + ', পাওয়া ' + bn(x.counted) + '</small></span><b class="' + (x.diff < 0 ? 'bad' : '') + '">' + (x.diff > 0 ? '+' : '') + bn(x.diff) + '</b></div>';
+        h += '<div class="line"><span>' + esc(x.name) + '<br><small style="color:#6b7280">expected ' + bn(x.expected) + ', found ' + bn(x.counted) + '</small></span><b class="' + (x.diff < 0 ? 'bad' : '') + '">' + (x.diff > 0 ? '+' : '') + bn(x.diff) + '</b></div>';
       });
     }
-    h += '<p style="color:#6b7280;font-size:13px">এই রিপোর্ট অ্যাডমিন প্যানেলের "স্টক চেক রিপোর্ট"-এ সেভ হয়ে আছে।</p>';
-    if (diff.length) h += '<button class="big ghost" id="r1" style="margin-bottom:8px">গণনা অনুযায়ী স্টক ঠিক করুন</button>';
-    h += '<button class="big" id="r2">শেষ করুন</button>';
+    h += '<p style="color:#6b7280;font-size:13px">This report is saved in "Stock Check Report" in the admin panel.</p>';
+    if (diff.length) h += '<button class="big ghost" id="r1" style="margin-bottom:8px">Set stock to counted numbers</button>';
+    h += '<button class="big" id="r2">Finish</button>';
     sheet(h);
     if ($('r1')) $('r1').onclick = function () {
       this.classList.add('busy');
-      call('applyCheck', { checkId: r.checkId }, ADMIN_PIN).then(function (x) { toast(bn(x.updated) + 'টি প্রোডাক্টের স্টক আপডেট হলো'); closeSheet(); exitCheck(); loadProducts(); })
+      call('applyCheck', { checkId: r.checkId }, ADMIN_PIN).then(function (x) { toast(bn(x.updated) + ' products updated'); closeSheet(); exitCheck(); loadProducts(); })
         .catch(function (e) { toast(e.message); });
     };
     $('r2').onclick = function () { closeSheet(); exitCheck(); };
