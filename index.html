@@ -76,6 +76,15 @@
   .modebar { background:#fef3c7; color:#78350f; padding:8px 12px; border-radius:10px; margin-bottom:10px; font-size:14px; }
   .bad { color:var(--red); font-weight:700; }
   .busy { opacity:.6; pointer-events:none; }
+  .off { display:inline-flex; align-items:center; gap:4px; margin-top:6px; font-size:13px; color:#b45309; font-weight:600; }
+  .off input { width:58px; font:inherit; font-size:16px; padding:5px 6px; border:2px solid #f59e0b; border-radius:8px; text-align:center; background:#fffbeb; color:#111827; }
+  .strike { text-decoration:line-through; color:#9ca3af; margin-right:4px; }
+  .refund { display:inline-flex; align-items:center; gap:4px; margin-top:6px; font-size:13px; color:#1d4ed8; font-weight:600; }
+  .refund input { width:84px; font:inherit; font-size:16px; padding:5px 6px; border:2px solid #60a5fa; border-radius:8px; text-align:center; background:#eff6ff; }
+  .modebar.ret { background:#dbeafe; color:#1e3a8a; }
+  #btnReturn { background:#f59e0b; color:#111827; font-weight:700; }
+  #discRow { display:none; justify-content:space-between; color:#b45309; font-size:14px; font-weight:600; margin:-4px 0 6px; }
+  .rin { width:100%; font:inherit; padding:10px 12px; border:1px solid #d1d5db; border-radius:10px; margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -93,12 +102,14 @@
   <header>
     <h1 id="title">Shop</h1>
     <button id="btnInstall" class="hidden">📲 Install</button>
+    <button id="btnReturn">↩ Return</button>
     <button id="btnToday">Today</button>
     <button id="btnMenu">⋮</button>
   </header>
 
   <!-- Sale / stock check (same screen) -->
   <div id="scrSale" class="wrap">
+    <div id="retBar" class="modebar ret hidden">↩ <b>Return mode</b>: scan the item the customer brought back. Check the refund amount, then confirm.</div>
     <div id="checkBar" class="modebar hidden">📦 <b>Stock check mode</b>: scan each product in the shop, then enter how many pieces you found.</div>
     <div class="cam" id="cam">
       <video id="video" playsinline muted></video>
@@ -124,11 +135,24 @@
 
   <div class="bottom" id="bottomSale">
     <div class="totalrow"><span id="cnt" style="color:#6b7280">0 pcs</span><span class="t" id="total">Tk 0</span></div>
+    <div id="discRow"><span>🏷️ Discount given</span><span id="discAmt">Tk 0</span></div>
     <div class="pay">
       <button class="cash" data-pay="Cash">💵 Cash</button>
       <button class="bk" data-pay="bKash">📱 bKash</button>
     </div>
     <button class="big" id="btnOk" disabled>✓ OK — Confirm sale</button>
+  </div>
+  <div class="bottom hidden" id="bottomReturn">
+    <div class="totalrow"><span style="color:#1d4ed8;font-weight:600">Refund to customer</span><span class="t" id="rTotal" style="color:#1d4ed8">Tk 0</span></div>
+    <input id="rReason" class="rin" maxlength="100" placeholder="Reason (optional), e.g. wrong size">
+    <div class="pay">
+      <button class="cash" data-rpay="Cash">💵 Cash back</button>
+      <button class="bk" data-rpay="bKash">📱 bKash back</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="big ghost" id="btnRetExit" style="flex:1">Cancel</button>
+      <button class="big" id="btnRetOk" style="flex:2;background:#1d4ed8">↩ Confirm return</button>
+    </div>
   </div>
   <div class="bottom hidden" id="bottomCheck">
     <label style="display:block;margin-bottom:8px;font-size:14px"><input type="checkbox" id="checkAll"> Check all products (anything not scanned counts as 0)</label>
@@ -151,7 +175,9 @@ var CART = [];                // [{id,name,price,qty,stock}]
 var COUNTS = [];              // stock check: [{id,name,count,expected}]
 var PAY = '';
 var CLIENT_ID = '';
-var MODE = 'sale';            // 'sale' | 'check'
+var MODE = 'sale';            // 'sale' | 'check' | 'return'
+var RETS = [];                // return mode: [{id,name,price,qty,refund}]
+var RPAY = '', RET_ID = '';
 
 /* ---------- helpers ---------- */
 function $(id) { return document.getElementById(id); }
@@ -309,8 +335,14 @@ function addProduct(p) {
     renderCounts(); toast(p.name + ' — counted');
     return;
   }
+  if (MODE === 'return') {
+    var rt = RETS.filter(function (x) { return x.id === p.id; })[0];
+    if (rt) rt.qty++; else RETS.unshift({ id: p.id, name: p.name, price: p.price, qty: 1, refund: Math.round(p.price * (100 - (p.discount || 0)) / 100) });
+    RET_ID = ''; renderReturns(); toast(p.name + ' — added to return');
+    return;
+  }
   var it = CART.filter(function (x) { return x.id === p.id; })[0];
-  if (it) it.qty++; else CART.unshift({ id: p.id, name: p.name, price: p.price, qty: 1, stock: p.stock });
+  if (it) it.qty++; else CART.unshift({ id: p.id, name: p.name, price: p.price, qty: 1, stock: p.stock, disc: p.discount || 0 });
   CLIENT_ID = '';
   renderCart();
   toast(p.name + ' — ' + tk(p.price));
@@ -332,7 +364,10 @@ $('q').oninput = function () {
 };
 
 /* ---------- cart ---------- */
-function cartTotal() { return CART.reduce(function (s, x) { return s + x.price * x.qty; }, 0); }
+function lineTotal(x) { return Math.round(x.price * x.qty * (100 - (x.disc || 0)) / 100); }
+function cartTotal() { return CART.reduce(function (s, x) { return s + lineTotal(x); }, 0); }
+function cartDiscount() { return CART.reduce(function (s, x) { return s + x.price * x.qty - lineTotal(x); }, 0); }
+function maxDiscFor(x) { var p = PRODUCTS[x.id]; return Math.max(INFO && INFO.maxDisc !== undefined ? INFO.maxDisc : 50, (p && p.discount) || 0); }
 function cartQty() { return CART.reduce(function (s, x) { return s + x.qty; }, 0); }
 function renderCart() {
   if (MODE !== 'sale') return;
@@ -340,10 +375,20 @@ function renderCart() {
   else {
     $('cart').innerHTML = CART.map(function (x, i) {
       var warn = x.qty > x.stock ? '<div class="warnline">⚠️ System stock is ' + bn(x.stock) + ' pcs. Please tell the owner.</div>' : '';
-      return '<div class="item"><div class="nm"><b>' + esc(x.name) + '</b><small>' + tk(x.price) + ' × ' + bn(x.qty) + ' = <b style="display:inline;color:#111827">' + tk(x.price * x.qty) + '</b></small>' + warn + '</div>' +
+      var priceTxt = x.disc ? '<span class="strike">' + tk(x.price) + '</span>' + tk(Math.round(x.price * (100 - x.disc) / 100)) : tk(x.price);
+      return '<div class="item"><div class="nm"><b>' + esc(x.name) + '</b><small>' + priceTxt + ' × ' + bn(x.qty) + ' = <b style="display:inline;color:#111827">' + tk(lineTotal(x)) + '</b></small>' +
+        '<div><label class="off">🏷️ <input type="number" inputmode="numeric" min="0" max="99" placeholder="0" value="' + (x.disc || '') + '" data-d="' + i + '"> % off</label></div>' + warn + '</div>' +
         '<div class="qty"><button data-m="' + i + '">−</button><span>' + bn(x.qty) + '</span><button data-p="' + i + '">+</button></div></div>';
     }).join('') + '<button class="big ghost" id="btnClear" style="margin-top:6px">Clear all and start over</button>';
     $('cart').querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { CART[b.dataset.p].qty++; CLIENT_ID = ''; renderCart(); }; });
+    $('cart').querySelectorAll('[data-d]').forEach(function (inp) {
+      inp.onchange = function () {
+        var x = CART[inp.dataset.d], d = Math.floor(Number(inp.value) || 0), mx = maxDiscFor(x);
+        if (d < 0) d = 0;
+        if (d > mx) { d = mx; beep(false); toast('The most discount you can give is ' + mx + '%'); }
+        x.disc = d; CLIENT_ID = ''; renderCart();
+      };
+    });
     $('cart').querySelectorAll('[data-m]').forEach(function (b) {
       b.onclick = function () { var i = Number(b.dataset.m); CART[i].qty--; if (CART[i].qty < 1) CART.splice(i, 1); CLIENT_ID = ''; renderCart(); };
     });
@@ -354,6 +399,8 @@ function renderCart() {
   }
   $('total').textContent = tk(cartTotal());
   $('cnt').textContent = bn(cartQty()) + ' pcs';
+  var dsc = cartDiscount();
+  $('discRow').style.display = dsc ? 'flex' : 'none'; $('discAmt').textContent = '− ' + tk(dsc);
   document.querySelectorAll('[data-pay]').forEach(function (b) { b.classList.toggle('on', b.dataset.pay === PAY); });
   $('btnOk').disabled = !CART.length;
   $('btnOk').textContent = !CART.length ? '✓ OK — Confirm sale' : (PAY ? '✓ OK — ' + tk(cartTotal()) + ' Confirm' : 'First choose Cash or bKash');
@@ -365,7 +412,8 @@ $('btnOk').onclick = function () {
   if (!CART.length) return;
   if (!PAY) { beep(false); toast('Did the customer pay Cash or bKash? Choose with the buttons above'); return; }
   var h = '<h2>Confirm bill</h2>';
-  CART.forEach(function (x) { h += '<div class="line"><span>' + esc(x.name) + ' × ' + bn(x.qty) + '</span><b>' + tk(x.price * x.qty) + '</b></div>'; });
+  CART.forEach(function (x) { h += '<div class="line"><span>' + esc(x.name) + ' × ' + bn(x.qty) + (x.disc ? ' <b style="color:#b45309">(−' + x.disc + '%)</b>' : '') + '</span><b>' + tk(lineTotal(x)) + '</b></div>'; });
+  if (cartDiscount()) h += '<div class="line" style="color:#b45309"><span>Discount</span><b>− ' + tk(cartDiscount()) + '</b></div>';
   h += '<div class="line" style="border:0;font-size:22px;padding-top:10px"><b>Total (' + (PAY === 'bKash' ? 'bKash' : 'Cash') + ')</b><b>' + tk(cartTotal()) + '</b></div>';
   h += '<p style="color:#6b7280;font-size:14px">' + (PAY === 'bKash' ? 'Check the bKash SMS on your phone to confirm the money arrived, then tap OK.' : 'Collect the money from the customer, then tap OK.') + '</p>';
   h += '<div style="display:flex;gap:8px"><button class="big ghost" id="c1" style="flex:1">Back</button><button class="big" id="c2" style="flex:2">✓ OK</button></div><p id="cErr" style="color:#b91c1c"></p>';
@@ -376,7 +424,7 @@ $('btnOk').onclick = function () {
 function sendSale() {
   var btn = $('c2'); btn.classList.add('busy'); btn.textContent = 'Sending…';
   if (!CLIENT_ID) CLIENT_ID = uid();     // same ID on retry, so a sale is never recorded twice
-  call('sale', { clientId: CLIENT_ID, payment: PAY, items: CART.map(function (x) { return { id: x.id, qty: x.qty }; }) })
+  call('sale', { clientId: CLIENT_ID, payment: PAY, items: CART.map(function (x) { return { id: x.id, qty: x.qty, disc: x.disc || 0 }; }) })
     .then(function (r) {
       var payName = PAY === 'bKash' ? 'bKash' : 'Cash';
       r.lines && r.lines.forEach(function (l) { if (PRODUCTS[l.id]) PRODUCTS[l.id].stock = l.stock; });
@@ -397,7 +445,7 @@ function sendSale() {
 
 /* ---------- today ---------- */
 $('btnToday').onclick = function () {
-  if (MODE === 'check') return;
+  if (MODE !== 'sale') return;
   $('scrSale').classList.add('hidden'); $('bottomSale').classList.add('hidden'); $('scrToday').classList.remove('hidden');
   stopCam();
   $('todayBody').innerHTML = '<div class="empty">Loading…</div>';
@@ -406,13 +454,25 @@ $('btnToday').onclick = function () {
     var h = '<div class="stats"><div class="main"><small>Today’s total sales</small><b>' + tk(s.total) + '</b></div>' +
       '<div><small>💵 Cash</small><b>' + tk(s.cash) + '</b></div><div><small>📱 bKash</small><b>' + tk(s.bkash) + '</b></div>' +
       '<div><small>Bills</small><b>' + bn(s.count) + '</b></div><div><small>Pieces</small><b>' + bn(s.qty) + '</b></div></div>';
+    var rf = d.refunds || { total: 0, cash: 0, bkash: 0, count: 0 };
+    h += '<div class="stats"><div><small>↩ Refunds (' + rf.count + ')</small><b style="color:#1d4ed8">' + tk(rf.total) + '</b></div><div><small>🏷️ Discounts</small><b style="color:#b45309">' + tk(s.discount || 0) + '</b></div>' +
+      '<div class="main" style="background:#111827;border-color:#111827"><small style="color:#d1d5db">💵 Cash that should be in the drawer (cash sales − cash refunds)</small><b>' + tk(s.cash - rf.cash) + '</b></div></div>';
     h += '<div class="card"><b>Today’s bills</b>';
     if (!d.sales.length) h += '<div class="empty">No sales yet today</div>';
     d.sales.forEach(function (x) {
       h += '<div class="sale ' + (x.voided ? 'void' : '') + '"><div><small style="color:#6b7280">' + esc(x.time.slice(11)) + ' · ' + esc(x.id) + '</small><div>' + esc(x.desc) + '</div></div>' +
         '<div style="text-align:right;white-space:nowrap"><b>' + tk(x.total) + '</b><br><span class="tag ' + (x.payment === 'bKash' ? 'bk' : '') + '">' + esc(x.voided ? 'Voided' : x.payment) + '</span></div></div>';
     });
-    h += '</div><p style="color:#6b7280;font-size:13px">If a bill is wrong, tell the owner. Only the owner can void bills.</p>';
+    h += '</div>';
+    if (d.returns && d.returns.length) {
+      h += '<div class="card"><b>Today’s returns</b>';
+      d.returns.forEach(function (x) {
+        h += '<div class="sale ' + (x.voided ? 'void' : '') + '"><div><small style="color:#6b7280">' + esc(x.time.slice(11)) + ' · ' + esc(x.id) + '</small><div>' + esc(x.desc) + '</div>' + (x.reason ? '<small style="color:#6b7280">' + esc(x.reason) + '</small>' : '') + '</div>' +
+          '<div style="text-align:right;white-space:nowrap"><b style="color:#1d4ed8">− ' + tk(x.total) + '</b><br><span class="tag ' + (x.method === 'bKash' ? 'bk' : '') + '">' + esc(x.voided ? 'Cancelled' : x.method) + '</span></div></div>';
+      });
+      h += '</div>';
+    }
+    h += '<p style="color:#6b7280;font-size:13px">If a bill is wrong, tell the owner. Only the owner can void bills.</p>';
     $('todayBody').innerHTML = h;
   }).catch(function (e) { $('todayBody').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; });
 };
@@ -425,6 +485,7 @@ $('btnBack1').onclick = function () {
 $('btnMenu').onclick = function () {
   sheet('<h2>Menu</h2>' +
     '<button class="big ghost" id="m1" style="margin-bottom:8px">↻ Refresh product list</button>' +
+    '<button class="big ghost" id="m6" style="margin-bottom:8px">↩ Return items</button>' +
     '<button class="big ghost" id="m2" style="margin-bottom:8px">📦 Stock check (owner only)</button>' +
     '<button class="big ghost" id="m5" style="margin-bottom:8px">📲 Add app to home screen</button>' +
     '<button class="big ghost" id="m3" style="margin-bottom:8px">🚪 Log out</button>' +
@@ -434,6 +495,75 @@ $('btnMenu').onclick = function () {
   $('m3').onclick = function () { store('shopPin', null); location.reload(); };
   $('m2').onclick = askAdmin;
   $('m5').onclick = installApp;
+  $('m6').onclick = function () { closeSheet(); enterReturn(); };
+};
+
+/* ---------- returns ---------- */
+$('btnReturn').onclick = function () { if (MODE === 'return') exitReturn(); else enterReturn(); };
+function enterReturn() {
+  if (MODE === 'check') return;
+  if (CART.length) { toast('First finish or clear the current bill'); return; }
+  if (!$('scrToday').classList.contains('hidden')) $('btnBack1').onclick();
+  MODE = 'return'; RETS = []; RPAY = ''; RET_ID = ''; $('rReason').value = '';
+  $('retBar').classList.remove('hidden');
+  $('bottomSale').classList.add('hidden'); $('bottomReturn').classList.remove('hidden');
+  $('btnReturn').textContent = '✕ Exit return'; $('btnToday').classList.add('hidden');
+  renderReturns();
+}
+function exitReturn() {
+  MODE = 'sale'; RETS = [];
+  $('retBar').classList.add('hidden');
+  $('bottomSale').classList.remove('hidden'); $('bottomReturn').classList.add('hidden');
+  $('btnReturn').textContent = '↩ Return'; $('btnToday').classList.remove('hidden');
+  renderCart();
+}
+function retTotal() { return RETS.reduce(function (s, x) { return s + x.refund * x.qty; }, 0); }
+function renderReturns() {
+  if (!RETS.length) $('cart').innerHTML = '<div class="empty">Scan the QR on the returned item.<br>The refund amount is filled in from the price; change it if the customer paid less.</div>';
+  else {
+    $('cart').innerHTML = RETS.map(function (x, i) {
+      return '<div class="item"><div class="nm"><b>' + esc(x.name) + '</b><small>Price ' + tk(x.price) + '</small>' +
+        '<div><label class="refund">Refund each Tk <input type="number" inputmode="decimal" min="0" value="' + x.refund + '" data-rf="' + i + '"></label></div></div>' +
+        '<div class="qty"><button data-rm="' + i + '">−</button><span>' + bn(x.qty) + '</span><button data-rp="' + i + '">+</button></div></div>';
+    }).join('');
+    $('cart').querySelectorAll('[data-rp]').forEach(function (b) { b.onclick = function () { RETS[b.dataset.rp].qty++; RET_ID = ''; renderReturns(); }; });
+    $('cart').querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.rm); RETS[i].qty--; if (RETS[i].qty < 1) RETS.splice(i, 1); RET_ID = ''; renderReturns(); }; });
+    $('cart').querySelectorAll('[data-rf]').forEach(function (inp) {
+      inp.onchange = function () { var x = RETS[inp.dataset.rf], v = Math.max(0, Number(inp.value) || 0); if (v > x.price) { v = x.price; toast('Refund cannot be more than the price'); } x.refund = v; RET_ID = ''; renderReturns(); };
+    });
+  }
+  $('rTotal').textContent = tk(retTotal());
+  document.querySelectorAll('[data-rpay]').forEach(function (b) { b.classList.toggle('on', b.dataset.rpay === RPAY); });
+}
+document.querySelectorAll('[data-rpay]').forEach(function (b) { b.onclick = function () { RPAY = b.dataset.rpay; renderReturns(); }; });
+$('btnRetExit').onclick = exitReturn;
+$('btnRetOk').onclick = function () {
+  if (!RETS.length) { beep(false); toast('Scan the returned item first'); return; }
+  if (!RPAY) { beep(false); toast('Choose Cash back or bKash back'); return; }
+  var h = '<h2>Confirm return</h2>';
+  RETS.forEach(function (x) { h += '<div class="line"><span>' + esc(x.name) + ' × ' + bn(x.qty) + '</span><b>' + tk(x.refund * x.qty) + '</b></div>'; });
+  h += '<div class="line" style="border:0;font-size:22px;padding-top:10px;color:#1d4ed8"><b>Give back (' + RPAY + ')</b><b>' + tk(retTotal()) + '</b></div>' +
+    '<p style="color:#6b7280;font-size:14px">The items go back into stock and the owner sees this return. ' + (RPAY === 'bKash' ? 'Send the money by bKash' : 'Give the cash to the customer') + ', then tap OK.</p>' +
+    '<div style="display:flex;gap:8px"><button class="big ghost" id="rc1" style="flex:1">Back</button><button class="big" id="rc2" style="flex:2;background:#1d4ed8">✓ OK</button></div><p id="rErr" style="color:#b91c1c"></p>';
+  sheet(h);
+  $('rc1').onclick = closeSheet;
+  $('rc2').onclick = function () {
+    var btn = $('rc2'); btn.classList.add('busy'); btn.textContent = 'Sending…';
+    if (!RET_ID) RET_ID = uid();
+    call('return', { clientId: RET_ID, method: RPAY, reason: $('rReason').value, items: RETS.map(function (x) { return { id: x.id, qty: x.qty, refund: x.refund }; }) })
+      .then(function (r) {
+        beep(true);
+        (r.lines || []).forEach(function (l) { if (PRODUCTS[l.id]) PRODUCTS[l.id].stock = l.stock; });
+        exitReturn();
+        sheet('<div class="done"><div class="ok">↩</div><div>Return saved · items added back to stock</div><div class="amt" style="color:#1d4ed8">' + tk(r.total || 0) + '</div>' +
+          '<div style="color:#6b7280">Return no. ' + esc(r.returnId) + ' · ' + esc(r.method || RPAY) + ' back</div>' +
+          '<p style="color:#6b7280;font-size:14px">If the customer is taking another item instead, make a normal new sale now.</p></div>' +
+          '<button class="big" id="rd1" style="margin-top:6px">OK</button>');
+        $('rd1').onclick = closeSheet;
+        loadProducts().catch(function () {});
+      })
+      .catch(function (e) { beep(false); btn.classList.remove('busy'); btn.textContent = '↻ Try again'; $('rErr').textContent = '❌ Return not saved. ' + e.message; });
+  };
 };
 
 /* ---------- install (home screen app) ---------- */
@@ -488,6 +618,7 @@ if ('serviceWorker' in navigator) {
 
 /* ---------- stock check ---------- */
 function askAdmin() {
+  if (MODE === 'return') exitReturn();
   if (CART.length) { toast('First finish or clear the current bill'); closeSheet(); return; }
   sheet('<h2>Stock check</h2><p style="color:#6b7280">Owner only. Enter the admin PIN.</p>' +
     '<input id="ap" type="password" inputmode="numeric" style="width:100%;font-size:24px;text-align:center;padding:10px;border:1px solid #d1d5db;border-radius:10px;margin-bottom:10px">' +
@@ -506,6 +637,7 @@ function enterCheck() {
   MODE = 'check'; COUNTS = [];
   $('checkBar').classList.remove('hidden');
   $('bottomSale').classList.add('hidden'); $('bottomCheck').classList.remove('hidden');
+  $('btnReturn').classList.add('hidden');
   $('btnToday').classList.add('hidden');
   loadProducts().catch(function () {});
   renderCounts();
@@ -514,6 +646,7 @@ function exitCheck() {
   MODE = 'sale'; COUNTS = []; ADMIN_PIN = '';
   $('checkBar').classList.add('hidden');
   $('bottomSale').classList.remove('hidden'); $('bottomCheck').classList.add('hidden');
+  $('btnReturn').classList.remove('hidden');
   $('btnToday').classList.remove('hidden');
   $('checkAll').checked = false;
   renderCart();
