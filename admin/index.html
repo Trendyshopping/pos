@@ -65,6 +65,13 @@
   .hbtns button { background:#374151; color:#fff; border:0; padding:8px 12px; border-radius:6px; font:inherit; font-size:14px; cursor:pointer; }
   .hbtns button:hover { background:#4b5563; }
   .hbtns #btnDesk { background:var(--brand); }
+  .bulk { display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:#fff7ed; border:2px solid #fb923c; border-radius:10px; padding:10px 12px; margin-bottom:12px; }
+  .bulk b { color:#9a3412; }
+  .bulk input { width:80px; }
+  .disc { display:inline-block; background:#fef3c7; color:#92400e; border-radius:99px; padding:1px 8px; font-size:12px; font-weight:700; margin-left:6px; }
+  .strike { text-decoration:line-through; color:#9ca3af; font-size:13px; margin-right:4px; }
+  .stat.ret { border-color:#93c5fd; background:#eff6ff; }
+  .stat.dsc { border-color:#fcd34d; background:#fffbeb; }
   .catlist div { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); gap:10px; }
   .busy { opacity:.6; pointer-events:none; }
 
@@ -161,6 +168,7 @@
               <button class="btn ghost sm" id="catManage" type="button">Delete categories</button></div></div>
           <label class="f"><span>Selling price (Tk) *</span><input id="aPrice" type="number" min="0" step="1"></label>
           <label class="f"><span>Quantity in stock *</span><input id="aQty" type="number" min="0" step="1"></label>
+          <label class="f"><span>Discount % (optional, e.g. 10)</span><input id="aDisc" type="number" min="0" max="99" step="1" placeholder="0"></label>
           <label class="mute" style="display:block;margin-bottom:14px"><input type="checkbox" id="aPrint" checked> Add one label per piece to the print list</label>
           <button class="btn" id="aSave">Save</button>
           <p class="mute" id="aMsg"></p>
@@ -210,6 +218,7 @@
           <h2>Shop & Label</h2>
           <label class="f"><span>Shop name (printed on labels)</span><input id="sShop" maxlength="40"></label>
           <label class="f"><span>Show "Low stock" at or below this many pieces</span><input id="sLow" type="number" min="0"></label>
+          <label class="f"><span>Most discount the employee can give at the shop (%)</span><input id="sMaxDisc" type="number" min="0" max="99"></label>
           <div class="row">
             <label class="f" style="flex:1"><span>Label width (mm)</span><input id="sW" type="number" step="0.5"></label>
             <label class="f" style="flex:1"><span>Label height (mm)</span><input id="sH" type="number" step="0.5"></label>
@@ -367,12 +376,15 @@ function loadDash() {
 function renderDash(d) {
   var s = d.summary;
   var single = d.from === d.to;
+  var rf = d.refunds || { count: 0, total: 0, cash: 0, bkash: 0, qty: 0 };
   var h = '<div class="grid">' +
     '<div class="stat main"><div class="k">Total sales</div><div class="v">' + tk(s.total) + '</div></div>' +
-    '<div class="stat"><div class="k">💵 Cash (should be with the employee)</div><div class="v">' + tk(s.cash) + '</div></div>' +
+    '<div class="stat"><div class="k">💵 Cash (should be with the employee)</div><div class="v">' + tk(s.cash - rf.cash) + '</div>' + (rf.cash ? '<div class="mute">cash sales ' + tk(s.cash) + ' − cash refunds ' + tk(rf.cash) + '</div>' : '') + '</div>' +
     '<div class="stat"><div class="k">📱 bKash</div><div class="v">' + tk(s.bkash) + '</div></div>' +
     '<div class="stat"><div class="k">Pieces sold</div><div class="v">' + s.qty + '</div></div>' +
     '<div class="stat"><div class="k">Bills</div><div class="v">' + s.count + (s.voided ? ' <span class="mute">(+' + s.voided + ' voided)</span>' : '') + '</div></div>' +
+    '<div class="stat dsc"><div class="k">🏷️ Discounts given</div><div class="v">' + tk(s.discount || 0) + '</div></div>' +
+    '<div class="stat ret"><div class="k">↩ Returns / refunds</div><div class="v">' + tk(rf.total) + ' <span class="mute">(' + rf.qty + ' pcs)</span></div></div>' +
     '</div>';
 
   h += '<div class="two"><div class="card"><h2>Sales by product</h2>';
@@ -405,15 +417,35 @@ function renderDash(d) {
   h += '<div class="card"><h2>All bills</h2>';
   if (!d.sales.length) h += '<p class="mute">No bills.</p>';
   else {
-    h += '<table><tr><th>No.</th><th>Time</th><th>Items</th><th>Payment</th><th class="n">Amount</th><th></th></tr>';
+    h += '<table><tr><th>No.</th><th>Time</th><th>Items</th><th>Payment</th><th class="n">Discount</th><th class="n">Amount</th><th></th></tr>';
     d.sales.forEach(function (x) {
-      h += '<tr class="' + (x.voided ? 'void' : '') + '"><td>' + esc(x.id) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.desc) + '</td><td><span class="tag ' + (x.payment === 'bKash' ? 'bk' : '') + '">' + esc(x.payment) + '</span></td><td class="n">' + tk(x.total) + '</td><td class="n">' +
+      h += '<tr class="' + (x.voided ? 'void' : '') + '"><td>' + esc(x.id) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.desc) + '</td><td><span class="tag ' + (x.payment === 'bKash' ? 'bk' : '') + '">' + esc(x.payment) + '</span></td><td class="n" style="color:#b45309">' + (x.discount ? '− ' + tk(x.discount) : '') + '</td><td class="n">' + tk(x.total) + '</td><td class="n">' +
         (x.voided ? '<span class="mute">Voided</span>' : '<button class="btn ghost sm" data-void="' + esc(x.id) + '">Void</button>') + '</td></tr>';
     });
     h += '</table>';
   }
   h += '</div>';
+
+  h += '<div class="card" id="retCard"><h2>↩ Returns (items brought back to the shop)</h2>';
+  if (!d.returns || !d.returns.length) h += '<p class="mute">No returns in this period.</p>';
+  else {
+    h += '<table><tr><th>No.</th><th>Time</th><th>Items (added back to stock)</th><th>Reason</th><th>Refund by</th><th class="n">Refund</th><th></th></tr>';
+    d.returns.forEach(function (x) {
+      h += '<tr class="' + (x.voided ? 'void' : '') + '"><td>' + esc(x.id) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.desc) + '</td><td>' + esc(x.reason) + '</td><td><span class="tag ' + (x.method === 'bKash' ? 'bk' : '') + '">' + esc(x.method) + '</span></td><td class="n">' + tk(x.total) + '</td><td class="n">' +
+        (x.voided ? '<span class="mute">Cancelled</span>' : '<button class="btn ghost sm" data-vret="' + esc(x.id) + '">Cancel</button>') + '</td></tr>';
+    });
+    h += '</table><p class="mute">Each return already added its items back to stock. Cancel a return only if it was entered by mistake; its items will be taken out of stock again.</p>';
+  }
+  h += '</div>';
   $('dashBody').innerHTML = h;
+  document.querySelectorAll('[data-vret]').forEach(function (b) {
+    b.onclick = function () {
+      var id = b.dataset.vret;
+      modal('Cancel return ' + id + '?', [{ html: '<p class="mute">Its items will be removed from stock again and the refund will no longer be counted.</p>' }], 'Yes, cancel it', function () {
+        return call('voidReturn', { returnId: id }).then(function () { toast('Return cancelled'); loadDash(); loadProducts(); });
+      });
+    };
+  });
   document.querySelectorAll('[data-void]').forEach(function (b) {
     b.onclick = function () {
       var id = b.dataset.void;
@@ -489,9 +521,14 @@ function renderProducts() {
   });
   if (!PRODUCTS.length) { $('pTable').innerHTML = '<p class="mute">No products yet. Add them from the "New Product" tab.</p>'; return; }
   var low = INFO ? INFO.lowStock : 2;
-  var h = '<table><tr><th>ID</th><th>Name</th><th>Category</th><th class="n">Price</th><th class="n">Stock</th><th></th></tr>';
+  var selCount = Object.keys(SEL).length;
+  var h = '<div class="bulk"><b>🏷️ Discount</b><span id="selInfo">' + (selCount ? selCount + ' product(s) selected' : 'Tick products below (or tick the top box for all shown)') + '</span>' +
+    '<input id="bulkPct" type="number" min="0" max="99" placeholder="%"> <span>% off</span>' +
+    '<button class="btn sm" id="bulkApply">Apply discount</button><button class="btn ghost sm" id="bulkClear">Remove discount</button></div>';
+  h += '<table><tr><th><input type="checkbox" id="selAll" title="Select all shown"></th><th>ID</th><th>Name</th><th>Category</th><th class="n">Price</th><th class="n">Stock</th><th></th></tr>';
   list.forEach(function (p) {
-    h += '<tr style="' + (p.active ? '' : 'opacity:.5') + '"><td>' + esc(p.id) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.cat) + '</td><td class="n">' + tk(p.price) + '</td>' +
+    var priceCell = p.discount ? '<span class="strike">' + tk(p.price) + '</span>' + tk(Math.round(p.price * (100 - p.discount) / 100)) + '<span class="disc">−' + p.discount + '%</span>' : tk(p.price);
+    h += '<tr style="' + (p.active ? '' : 'opacity:.5') + '"><td><input type="checkbox" data-sel="' + esc(p.id) + '"' + (SEL[p.id] ? ' checked' : '') + '></td><td>' + esc(p.id) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.cat) + '</td><td class="n">' + priceCell + '</td>' +
       '<td class="n ' + (p.stock <= low ? 'bad' : '') + '">' + p.stock + '</td><td class="n"><div class="row" style="justify-content:flex-end;gap:4px">' +
       '<button class="btn sm" data-act="stock" data-id="' + esc(p.id) + '">+ Stock</button>' +
       '<button class="btn ghost sm" data-act="label" data-id="' + esc(p.id) + '">Label</button>' +
@@ -503,6 +540,33 @@ function renderProducts() {
   h += '</table><p class="mute" style="margin-top:8px">' + list.length + ' products</p>';
   $('pTable').innerHTML = h;
   document.querySelectorAll('#pTable [data-act]').forEach(function (b) { b.onclick = function () { productAction(b.dataset.act, b.dataset.id); }; });
+  document.querySelectorAll('#pTable [data-sel]').forEach(function (c) {
+    c.onchange = function () { if (c.checked) SEL[c.dataset.sel] = 1; else delete SEL[c.dataset.sel]; updateSelInfo(); };
+  });
+  $('selAll').checked = list.length > 0 && list.every(function (p) { return SEL[p.id]; });
+  $('selAll').onchange = function () {
+    list.forEach(function (p) { if ($('selAll').checked) SEL[p.id] = 1; else delete SEL[p.id]; });
+    renderProducts();
+  };
+  $('bulkApply').onclick = function () {
+    var v = Math.floor(Number($('bulkPct').value));
+    if (!(v >= 1 && v <= 99)) { toast('Enter a discount between 1 and 99'); return; }
+    bulkDiscount(v);
+  };
+  $('bulkClear').onclick = function () { bulkDiscount(0); };
+}
+var SEL = {};
+function updateSelInfo() { var n = Object.keys(SEL).length; $('selInfo').textContent = n ? n + ' product(s) selected' : 'Tick products below (or tick the top box for all shown)'; }
+function bulkDiscount(pct) {
+  var ids = Object.keys(SEL);
+  if (!ids.length) { toast('First tick the products'); return; }
+  var names = ids.map(function (id) { var p = PRODUCTS.filter(function (x) { return x.id === id; })[0]; return p ? p.name : id; });
+  modal(pct ? 'Give ' + pct + '% off?' : 'Remove discount?', [{ html: '<p>' + (pct ? 'These products will sell at <b>' + pct + '% off</b> in the shop app:' : 'These products will go back to the full price:') + '</p><p class="mute">' + names.slice(0, 15).map(esc).join(', ') + (names.length > 15 ? ' and ' + (names.length - 15) + ' more' : '') + '</p>' }],
+    pct ? 'Yes, apply ' + pct + '%' : 'Yes, remove', function () {
+      return call('setDiscount', { ids: ids, pct: pct }).then(function (r) {
+        SEL = {}; toast('🏷️ ' + r.updated + ' product(s) ' + (pct ? 'now ' + pct + '% off' : 'back to full price')); loadProducts();
+      });
+    });
 }
 
 function productAction(act, id) {
@@ -532,9 +596,10 @@ function productAction(act, id) {
     modal(p.id + ' — Edit', [
       { label: 'Name', value: p.name }, { label: 'Category', value: p.cat, options: [''].concat(CATS.indexOf(p.cat) < 0 && p.cat ? [p.cat] : [], CATS) },
       { label: 'Price (Tk)', type: 'number', value: p.price },
+      { label: 'Discount % (0 = no discount)', type: 'number', value: p.discount || 0, attrs: ' min="0" max="99"' },
       { html: '<p class="mute">If you change the price, old labels still show the old price, but scanning uses the new price. Print new labels if needed.</p>' }
     ], 'Save', function (v) {
-      return call('updateProduct', { id: id, name: v[0], cat: v[1], price: v[2] }).then(function (r) {
+      return call('updateProduct', { id: id, name: v[0], cat: v[1], price: v[2], discount: v[3] || 0 }).then(function (r) {
         Object.assign(p, r); renderProducts(); toast('Saved');
       });
     });
@@ -553,14 +618,14 @@ function productAction(act, id) {
 /* ---------- add product ---------- */
 $('aSave').onclick = function () {
   var btn = $('aSave'); btn.classList.add('busy'); $('aMsg').textContent = '';
-  var data = { name: $('aName').value, cat: $('aCat').value, price: $('aPrice').value, qty: $('aQty').value || 0 };
+  var data = { name: $('aName').value, cat: $('aCat').value, price: $('aPrice').value, qty: $('aQty').value || 0, discount: $('aDisc').value || 0 };
   if (!data.name.trim()) { $('aMsg').textContent = 'Enter a name'; btn.classList.remove('busy'); return; }
   if (data.price === '') { $('aMsg').textContent = 'Enter a price'; btn.classList.remove('busy'); return; }
   call('addProduct', data).then(function (p) {
     PRODUCTS.push(p);
     $('aMsg').innerHTML = '✅ Saved: <b>' + esc(p.id) + '</b> — ' + esc(p.name);
     if ($('aPrint').checked && p.stock > 0) addToQueue(p, p.stock);
-    $('aName').value = ''; $('aPrice').value = ''; $('aQty').value = '';
+    $('aName').value = ''; $('aPrice').value = ''; $('aQty').value = ''; $('aDisc').value = '';
     $('aName').focus();
     loadProducts();
   }).catch(function (e) { $('aMsg').textContent = '❌ ' + e.message; })
@@ -744,7 +809,7 @@ function loadChecks() {
 /* ---------- settings ---------- */
 function loadSettings() {
   call('getSettings').then(function (s) {
-    $('sShop').value = s.shopName; $('sLow').value = s.lowStock;
+    $('sShop').value = s.shopName; $('sLow').value = s.lowStock; $('sMaxDisc').value = s.maxDisc;
     $('sW').value = s.labelW; $('sH').value = s.labelH; $('sQ').value = s.qrSize;
     $('sShopPin').value = s.shopPin; $('sAdmin').value = '';
   }).catch(fail);
@@ -754,7 +819,7 @@ function loadSettings() {
   }
 }
 $('sSave').onclick = function () {
-  call('saveSettings', { shopName: $('sShop').value, lowStock: $('sLow').value, labelW: $('sW').value, labelH: $('sH').value, qrSize: $('sQ').value })
+  call('saveSettings', { shopName: $('sShop').value, lowStock: $('sLow').value, maxDisc: $('sMaxDisc').value, labelW: $('sW').value, labelH: $('sH').value, qrSize: $('sQ').value })
     .then(function (s) {
       INFO.shopName = s.shopName; INFO.lowStock = s.lowStock;
       LABEL = { w: s.labelW, h: s.labelH, qr: s.qrSize }; applyLabelSize(); renderQueue();
